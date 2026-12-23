@@ -2,6 +2,7 @@
 import { copyFileSync, existsSync } from 'node:fs';
 
 const targets = [
+  ['.env.example', '.env'],
   ['apps/api/.env.example', 'apps/api/.env.local'],
   ['apps/web/.env.example', 'apps/web/.env.local'],
   ['apps/worker/.env.example', 'apps/worker/.env'],

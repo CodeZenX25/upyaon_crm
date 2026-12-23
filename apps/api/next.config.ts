@@ -1,4 +1,9 @@
+import path from 'node:path';
+import { loadEnvConfig } from '@next/env';
 import type { NextConfig } from 'next';
+
+// Load the shared MONGODB_URI from the repo-root .env (app-level env files still win).
+loadEnvConfig(path.resolve(process.cwd(), '../..'));
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
