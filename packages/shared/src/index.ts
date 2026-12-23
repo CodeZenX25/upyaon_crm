@@ -5,3 +5,5 @@ export * from './errors';
 export * from './logging';
 export * from './outbox';
 export * from './pagination';
+export * from './permissions';
+export * from './auth';
