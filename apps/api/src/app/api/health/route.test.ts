@@ -1,43 +1,38 @@
+import { NextRequest } from 'next/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { HealthResponseSchema } from '@re-crm/shared';
-import { disconnectDb } from '../../../lib/db';
 import { resetConfigCache } from '../../../config';
-import { GET } from './route';
+import { disconnectDb } from '../../../lib/db';
+import { MemoryRateLimiter, setRateLimiter } from '../../../lib/rate-limit';
+import { closeTestDb, openTestDb, uniqueDbUri } from '../../../test/db';
+import { GET, OPTIONS } from './route';
 
-let rs: MongoMemoryReplSet;
+const call = () => GET(new NextRequest('http://localhost/api/health'));
 
-beforeAll(async () => {
-  rs = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
-});
-
-afterAll(async () => {
-  await disconnectDb();
-  await rs.stop();
-});
-
-beforeEach(async () => {
-  await disconnectDb();
-  resetConfigCache();
-});
+beforeAll(openTestDb);
+afterAll(closeTestDb);
+beforeEach(() => setRateLimiter(new MemoryRateLimiter()));
 
 describe('GET /api/health', () => {
   it('returns 200 and database up when MongoDB is reachable', async () => {
-    process.env.MONGODB_URI = rs.getUri();
-    const res = await GET();
+    await openTestDb();
+    const res = await call();
     expect(res.status).toBe(200);
     const body = HealthResponseSchema.parse(await res.json());
     expect(body).toMatchObject({ success: true, error: null });
     expect(body.data).toMatchObject({ status: 'ok', database: 'up' });
     expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('x-request-id')).toBeTruthy();
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
   });
 
   it('returns 503 with an error envelope when MongoDB is unreachable', async () => {
+    await disconnectDb();
     process.env.MONGODB_URI = 'mongodb://127.0.0.1:1/recrm';
-    const res = await GET();
+    resetConfigCache();
+    const res = await call();
     expect(res.status).toBe(503);
-    const body = await res.json();
-    expect(body).toMatchObject({
+    expect(await res.json()).toMatchObject({
       success: false,
       data: null,
       error: { code: 'DB_UNAVAILABLE', details: { database: 'down' } },
@@ -45,11 +40,21 @@ describe('GET /api/health', () => {
   });
 
   it('recovers once the database is reachable again', async () => {
-    process.env.MONGODB_URI = 'mongodb://127.0.0.1:1/recrm';
-    expect((await GET()).status).toBe(503);
     await disconnectDb();
+    process.env.MONGODB_URI = 'mongodb://127.0.0.1:1/recrm';
     resetConfigCache();
-    process.env.MONGODB_URI = rs.getUri();
-    expect((await GET()).status).toBe(200);
+    expect((await call()).status).toBe(503);
+    await disconnectDb();
+    process.env.MONGODB_URI = uniqueDbUri();
+    resetConfigCache();
+    expect((await call()).status).toBe(200);
+  });
+
+  it('is not rate limited (monitors poll it) and answers preflight', async () => {
+    for (let i = 0; i < 150; i++) expect((await call()).status).toBe(200);
+    const pre = await OPTIONS(
+      new NextRequest('http://localhost/api/health', { method: 'OPTIONS' }),
+    );
+    expect(pre.status).toBe(204);
   });
 });

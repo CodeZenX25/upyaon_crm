@@ -1,12 +1,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { LogLevelSchema, MongoUriSchema, NodeEnvSchema, parseEnv } from '@re-crm/shared';
+import {
+  BooleanEnvSchema,
+  CsvEnvSchema,
+  LogLevelSchema,
+  MongoUriSchema,
+  NodeEnvSchema,
+  OUTBOX_DEFAULT_MAX_ATTEMPTS,
+  intEnv,
+  parseEnv,
+} from '@re-crm/shared';
+
+const OriginSchema = z.string().refine((v) => {
+  try {
+    return new URL(v).origin === v; // exact origin: scheme + host (+ port), no path, no "*"
+  } catch {
+    return false;
+  }
+}, 'must be an exact origin like https://app.example.com (no wildcard, no path)');
 
 export const ApiEnvSchema = z.object({
   NODE_ENV: NodeEnvSchema,
   MONGODB_URI: MongoUriSchema,
   LOG_LEVEL: LogLevelSchema,
+  /** Comma separated exact origins allowed to call the API from a browser. Empty = none. */
+  CORS_ALLOWED_ORIGINS: CsvEnvSchema.pipe(z.array(OriginSchema)),
+  /** Trust X-Forwarded-For for the client IP. Only enable behind a proxy you control. */
+  TRUST_PROXY: BooleanEnvSchema,
+  RATE_LIMIT_LIMIT: intEnv(100, 1, 100_000),
+  RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
+  MAX_BODY_BYTES: intEnv(1_048_576, 1024, 26_214_400),
+  OUTBOX_MAX_ATTEMPTS: intEnv(OUTBOX_DEFAULT_MAX_ATTEMPTS, 1, 100),
 });
 export type ApiConfig = z.infer<typeof ApiEnvSchema>;
 

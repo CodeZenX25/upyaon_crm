@@ -1,23 +1,62 @@
 import { Writable } from 'node:stream';
 import pino from 'pino';
 import { describe, expect, it } from 'vitest';
-import { REDACT_PATHS, logger } from './logger';
+import { REDACT_PATHS, logger, requestLogger } from './logger';
+
+function capture() {
+  let out = '';
+  const sink = new Writable({
+    write(chunk, _enc, cb) {
+      out += String(chunk);
+      cb();
+    },
+  });
+  return { sink, read: () => out };
+}
 
 describe('logger redaction', () => {
-  it('redacts sensitive fields', () => {
-    let out = '';
-    const sink = new Writable({
-      write(chunk, _enc, cb) {
-        out += String(chunk);
-        cb();
-      },
-    });
+  it('redacts tokens, passwords, phones and emails at several depths', () => {
+    const { sink, read } = capture();
     const log = pino({ redact: { paths: REDACT_PATHS, censor: '[REDACTED]' } }, sink);
-    log.info({ phone: '+8801700000000', user: { email: 'a@b.com', token: 't0k' } }, 'x');
-    expect(out).not.toContain('+8801700000000');
-    expect(out).not.toContain('a@b.com');
-    expect(out).not.toContain('t0k');
-    expect(out).toContain('[REDACTED]');
-    expect(logger.level).toBeDefined();
+    log.info(
+      {
+        phone: '+8801700000000',
+        password: 'hunter2',
+        user: { email: 'a@b.com', token: 't0k3n' },
+        lead: { contact: { phoneNumber: '+8801800000000', owner: { email: 'o@b.com' } } },
+        req: { headers: { authorization: 'Bearer abc.def', cookie: 'sid=1' } },
+        body: { refreshToken: 'r3fr3sh' },
+      },
+      'x',
+    );
+    const line = read();
+    for (const secret of [
+      '+8801700000000',
+      'hunter2',
+      'a@b.com',
+      't0k3n',
+      '+8801800000000',
+      'o@b.com',
+      'Bearer abc.def',
+      'sid=1',
+      'r3fr3sh',
+    ]) {
+      expect(line).not.toContain(secret);
+    }
+    expect(line).toContain('[REDACTED]');
+  });
+
+  it('keeps non-sensitive fields', () => {
+    const { sink, read } = capture();
+    pino({ redact: { paths: REDACT_PATHS } }, sink).info({ leadId: '123', stage: 'new' }, 'ok');
+    expect(read()).toContain('"leadId":"123"');
+  });
+});
+
+describe('request-scoped logger', () => {
+  it('stamps the request id and extra bindings on every line', () => {
+    const log = requestLogger('req-12345678', { method: 'GET' });
+    expect(log.bindings()).toMatchObject({ requestId: 'req-12345678', method: 'GET' });
+    expect(logger.level).toBe('silent'); // tests run silent via vitest env
   });
 });
