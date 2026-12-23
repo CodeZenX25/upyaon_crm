@@ -214,9 +214,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@next/env':
-        specifier: ^16.5.3
-        version: 16.5.3
       '@re-crm/shared':
         specifier: workspace:*
         version: link:../../packages/shared
