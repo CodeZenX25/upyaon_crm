@@ -1,24 +1,7 @@
 import pino from 'pino';
+import { REDACT_PATHS } from '@re-crm/shared';
 
-/** Never log tokens, passwords, phone numbers or emails. */
-export const REDACT_PATHS = [
-  'password',
-  'token',
-  'accessToken',
-  'refreshToken',
-  'authorization',
-  'phone',
-  'email',
-  '*.password',
-  '*.token',
-  '*.accessToken',
-  '*.refreshToken',
-  '*.authorization',
-  '*.phone',
-  '*.email',
-  'req.headers.authorization',
-  'req.headers.cookie',
-];
+export { REDACT_PATHS };
 
 export const logger = pino({
   level: process.env.LOG_LEVEL ?? 'info',

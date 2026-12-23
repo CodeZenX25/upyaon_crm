@@ -13,7 +13,7 @@ Project rules live in [CLAUDE.md](CLAUDE.md).
 
 ## Quick start (about 5 minutes)
 
-Prerequisites: Node 22+, pnpm 10+ (`corepack enable`), and either Docker **or** nothing else (see step 3).
+Prerequisites: Node 22+, pnpm 12 (version pinned via `packageManager`) (`corepack enable`), and either Docker **or** nothing else (see step 3).
 
 ```bash
 # 1. Install (also sets up git hooks)
