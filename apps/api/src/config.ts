@@ -20,19 +20,68 @@ const OriginSchema = z.string().refine((v) => {
   }
 }, 'must be an exact origin like https://app.example.com (no wildcard, no path)');
 
-export const ApiEnvSchema = z.object({
-  NODE_ENV: NodeEnvSchema,
-  MONGODB_URI: MongoUriSchema,
-  LOG_LEVEL: LogLevelSchema,
-  /** Comma separated exact origins allowed to call the API from a browser. Empty = none. */
-  CORS_ALLOWED_ORIGINS: CsvEnvSchema.pipe(z.array(OriginSchema)),
-  /** Trust X-Forwarded-For for the client IP. Only enable behind a proxy you control. */
-  TRUST_PROXY: BooleanEnvSchema,
-  RATE_LIMIT_LIMIT: intEnv(100, 1, 100_000),
-  RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
-  MAX_BODY_BYTES: intEnv(1_048_576, 1024, 26_214_400),
-  OUTBOX_MAX_ATTEMPTS: intEnv(OUTBOX_DEFAULT_MAX_ATTEMPTS, 1, 100),
-});
+export const ApiEnvSchema = z
+  .object({
+    NODE_ENV: NodeEnvSchema,
+    MONGODB_URI: MongoUriSchema,
+    LOG_LEVEL: LogLevelSchema,
+    /** Comma separated exact origins allowed to call the API from a browser. Empty = none. */
+    CORS_ALLOWED_ORIGINS: CsvEnvSchema.pipe(z.array(OriginSchema)),
+    /** Trust X-Forwarded-For for the client IP. Only enable behind a proxy you control. */
+    TRUST_PROXY: BooleanEnvSchema,
+    RATE_LIMIT_LIMIT: intEnv(100, 1, 100_000),
+    RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
+    MAX_BODY_BYTES: intEnv(1_048_576, 1024, 26_214_400),
+    OUTBOX_MAX_ATTEMPTS: intEnv(OUTBOX_DEFAULT_MAX_ATTEMPTS, 1, 100),
+
+    // --- auth ---------------------------------------------------------------------------------
+    /** HS256 signing key for access tokens: at least 32 chars of randomness. Never commit it. */
+    JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    JWT_ISSUER: z.string().min(1).default('re-crm-api'),
+    JWT_AUDIENCE: z.string().min(1).default('re-crm'),
+    /** Sliding lifetime of one refresh token. */
+    REFRESH_TOKEN_TTL_DAYS: intEnv(30, 1, 90),
+    /** Absolute lifetime of a token family: the user must log in again after this. */
+    REFRESH_FAMILY_MAX_DAYS: intEnv(90, 1, 365),
+    REFRESH_COOKIE_NAME: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,40}$/)
+      .default('refresh_token'),
+    /** Secure flag on the refresh cookie. Only set false for plain-http local development. */
+    COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+    /** lax/strict when web and api share a registrable domain; none (needs Secure) otherwise. */
+    COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+    /** Optional cookie Domain, e.g. .example.com to share between web.example.com and api.example.com. */
+    COOKIE_DOMAIN: z.string().optional(),
+    /** Public URL of the web app: used to build password reset and invite links. */
+    APP_URL: z.url().default('http://localhost:3000'),
+    /** Per-IP limit for auth endpoints (login, forgot/reset password, refresh). */
+    AUTH_RATE_LIMIT_LIMIT: intEnv(10, 1, 10_000),
+    AUTH_RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
+  })
+  .superRefine((env, ctx) => {
+    if (env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SAMESITE'],
+        message: 'SameSite=none requires COOKIE_SECURE=true',
+      });
+    if (env.NODE_ENV === 'production' && !env.COOKIE_SECURE)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['COOKIE_SECURE'],
+        message: 'must be true in production',
+      });
+    if (env.NODE_ENV === 'production' && /^(dev|change|test|example)/i.test(env.JWT_ACCESS_SECRET))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'looks like a placeholder; generate a random one',
+      });
+  });
 export type ApiConfig = z.infer<typeof ApiEnvSchema>;
 
 export function loadApiConfig(env: Record<string, string | undefined> = process.env): ApiConfig {

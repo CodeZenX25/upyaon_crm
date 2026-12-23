@@ -8,6 +8,8 @@ export default defineConfig({
       LOG_LEVEL: 'silent',
       // Safe default so tests never touch a real database through the root .env.
       MONGODB_URI: 'mongodb://127.0.0.1:1/test',
+      JWT_ACCESS_SECRET: 'test-only-secret-0123456789-abcdefghijklmnop',
+      COOKIE_SECURE: 'true',
     },
     include: ['src/**/*.test.ts'],
     testTimeout: 60_000,

@@ -255,7 +255,7 @@ describe('withApi: CORS allowlist and preflight', () => {
 
   it('rejects wildcard / malformed origins in config (fail fast)', async () => {
     const { loadApiConfig } = await import('../config');
-    const base = { MONGODB_URI: 'mongodb://h/x' };
+    const base = { MONGODB_URI: 'mongodb://h/x', JWT_ACCESS_SECRET: 'x'.repeat(40) };
     expect(() => loadApiConfig({ ...base, CORS_ALLOWED_ORIGINS: '*' })).toThrow(
       /CORS_ALLOWED_ORIGINS/,
     );

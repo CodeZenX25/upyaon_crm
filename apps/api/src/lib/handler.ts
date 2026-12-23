@@ -35,7 +35,7 @@ export const reply = <T>(
 
 export interface ApiOptions {
   /** Override the default per-IP rule, or `false` to skip rate limiting (e.g. health checks). */
-  rateLimit?: RateLimitRule | false;
+  rateLimit?: RateLimitRule | false | (() => RateLimitRule);
   /** Namespace so different routes get separate counters. Defaults to method + path. */
   rateLimitKey?: string;
 }
@@ -68,10 +68,14 @@ export function withApi<P = Record<string, string | string[]>>(
     let body: unknown;
 
     try {
-      const rule: RateLimitRule | false = options.rateLimit ?? {
-        limit: config.RATE_LIMIT_LIMIT,
-        windowMs: config.RATE_LIMIT_WINDOW_MS,
-      };
+      const configured = options.rateLimit;
+      const rule: RateLimitRule | false =
+        typeof configured === 'function'
+          ? configured()
+          : (configured ?? {
+              limit: config.RATE_LIMIT_LIMIT,
+              windowMs: config.RATE_LIMIT_WINDOW_MS,
+            });
       if (rule) {
         const key = `${options.rateLimitKey ?? `${req.method}:${new URL(req.url).pathname}`}:${ip}`;
         const result = await getRateLimiter().consume(key, rule);

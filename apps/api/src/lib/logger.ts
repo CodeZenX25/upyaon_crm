@@ -5,11 +5,22 @@ import { REDACT_PATHS } from '@re-crm/shared';
 export { REDACT_PATHS };
 export type { Logger };
 
+type Sink = (line: string) => void;
+const stdoutSink: Sink = (line) => void process.stdout.write(line);
+let sink: Sink = stdoutSink;
+/** Tests redirect log output here to assert that nothing sensitive is ever written. */
+export function setLogSink(fn: Sink | undefined): void {
+  sink = fn ?? stdoutSink;
+}
+
 /** Root logger. Tokens, passwords, phones and emails are redacted (see REDACT_PATHS). */
-export const logger: Logger = pino({
-  level: process.env.LOG_LEVEL ?? 'info',
-  redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
-});
+export const logger: Logger = pino(
+  {
+    level: process.env.LOG_LEVEL ?? 'info',
+    redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+  },
+  { write: (line: string) => sink(line) },
+);
 
 /** Child logger that stamps every line with the request id. */
 export function requestLogger(requestId: string, bindings: Record<string, unknown> = {}): Logger {
