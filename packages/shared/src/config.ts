@@ -36,3 +36,24 @@ export const MongoUriSchema = z
   .string()
   .min(1, 'is required')
   .refine((v) => /^mongodb(\+srv)?:\/\//.test(v), 'must start with mongodb:// or mongodb+srv://');
+
+/** "true"/"false" env value -> boolean. */
+export const BooleanEnvSchema = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((v) => v === 'true');
+
+/** Integer env value (strings from process.env) with bounds and a default. */
+export const intEnv = (def: number, min: number, max: number) =>
+  z.coerce.number().int().min(min).max(max).default(def);
+
+/** Comma separated list -> trimmed non-empty strings. */
+export const CsvEnvSchema = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
