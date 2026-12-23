@@ -56,6 +56,11 @@ Each app has a `.env.example`. Config is validated with zod at startup and the p
 naming the missing or invalid variables (never their values). Schemas live in each app's
 `src/config.ts`, built on `parseEnv` from `packages/shared`.
 
+## Backend building blocks
+
+Shared API infrastructure (errors, `withApi`, validation, rate limit, pagination, idempotency, outbox) is
+documented in [docs/backend-foundation.md](docs/backend-foundation.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.
