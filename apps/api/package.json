@@ -1,0 +1,29 @@
+{
+  "name": "@re-crm/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@re-crm/shared": "workspace:*",
+    "mongoose": "^9.13.6",
+    "next": "^16.5.3",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "mongodb-memory-server": "^12.1.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
