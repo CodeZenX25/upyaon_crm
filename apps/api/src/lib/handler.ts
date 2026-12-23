@@ -5,7 +5,7 @@ import { getConfig } from '../config';
 import { corsHeaders } from './cors';
 import { errorToBody, toAppError } from './error-mapper';
 import { TooManyRequestsError } from './errors';
-import { requestLogger } from './logger';
+import { requestLogger, safeErrorFields } from './logger';
 import type { Logger } from './logger';
 import { getRateLimiter } from './rate-limit';
 import type { RateLimitResult, RateLimitRule } from './rate-limit';
@@ -94,7 +94,10 @@ export function withApi<P = Record<string, string | string[]>>(
       Object.assign(headers, appError.headers);
       body = errorToBody(appError);
       if (unexpected)
-        log.error({ err: appError.cause ?? appError, code: appError.code }, 'request failed');
+        log.error(
+          { ...safeErrorFields(appError.cause ?? appError), code: appError.code },
+          'request failed',
+        );
       else log.info({ status, code: appError.code }, 'request rejected');
     }
 

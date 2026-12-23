@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 import pino from 'pino';
 import { describe, expect, it } from 'vitest';
-import { REDACT_PATHS, logger, requestLogger } from './logger';
+import { REDACT_PATHS, logger, requestLogger, safeErrorFields } from './logger';
 
 function capture() {
   let out = '';
@@ -58,5 +58,24 @@ describe('request-scoped logger', () => {
     const log = requestLogger('req-12345678', { method: 'GET' });
     expect(log.bindings()).toMatchObject({ requestId: 'req-12345678', method: 'GET' });
     expect(logger.level).toBe('silent'); // tests run silent via vitest env
+  });
+});
+
+describe('safeErrorFields', () => {
+  it('keeps name, code and frames but never the message (it may hold an email or phone)', () => {
+    const err = Object.assign(new Error('E11000 duplicate key { email: "rahim@example.com" }'), {
+      name: 'MongoServerError',
+      code: 11000,
+    });
+    const fields = safeErrorFields(err);
+    expect(fields).toMatchObject({ errorName: 'MongoServerError', errorCode: '11000' });
+    expect(JSON.stringify(fields)).not.toContain('rahim@example.com');
+    expect(fields.frames?.length).toBeGreaterThan(0);
+  });
+  it('handles non-errors', () => {
+    expect(safeErrorFields('boom')).toEqual({ errorName: 'NonError' });
+    expect(safeErrorFields(Object.assign(new Error('x'), { code: 'ECONNREFUSED' })).errorCode).toBe(
+      'ECONNREFUSED',
+    );
   });
 });
