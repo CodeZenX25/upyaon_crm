@@ -61,6 +61,9 @@ naming the missing or invalid variables (never their values). Schemas live in ea
 Shared API infrastructure (errors, `withApi`, validation, rate limit, pagination, idempotency, outbox) is
 documented in [docs/backend-foundation.md](docs/backend-foundation.md).
 
+Authentication, users and RBAC (login, refresh rotation, roles, cookie/CORS setup, security notes)
+are documented in [docs/auth.md](docs/auth.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.
