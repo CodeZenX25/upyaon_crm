@@ -20,9 +20,7 @@ Prerequisites: Node 22+, pnpm 10+ (`corepack enable`), and either Docker **or** 
 pnpm install
 
 # 2. Create env files
-cp apps/api/.env.example    apps/api/.env.local
-cp apps/web/.env.example    apps/web/.env.local
-cp apps/worker/.env.example apps/worker/.env
+pnpm setup:env      # copies each .env.example (pnpm dev also does this automatically)
 
 # 3. Start MongoDB (single-node replica set, so transactions work)
 pnpm db:up          # Docker
