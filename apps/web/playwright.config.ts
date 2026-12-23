@@ -32,6 +32,8 @@ export default defineConfig({
       env: {
         MONGODB_URI: `mongodb://127.0.0.1:${DB_PORT}/recrm?directConnection=true`,
         LOG_LEVEL: 'silent',
+        // Throwaway value for the e2e run only (the DB is in-memory). Not a real secret.
+        JWT_ACCESS_SECRET: 'e2e-only-throwaway-secret-0123456789-abcdefghij',
       },
     },
     {
