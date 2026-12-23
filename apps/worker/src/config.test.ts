@@ -14,3 +14,25 @@ describe('worker config', () => {
     expect(() => loadWorkerConfig({ MONGODB_URI: 'postgres://x' })).toThrow(/MONGODB_URI/);
   });
 });
+
+describe('worker outbox config', () => {
+  it('has sensible defaults and validates bounds', () => {
+    const c = loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x' });
+    expect(c).toMatchObject({
+      OUTBOX_POLL_INTERVAL_MS: 1000,
+      OUTBOX_LOCK_MS: 60_000,
+      OUTBOX_BACKOFF_BASE_MS: 5000,
+      OUTBOX_BACKOFF_CAP_MS: 3_600_000,
+    });
+    expect(
+      loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x', OUTBOX_POLL_INTERVAL_MS: '250' })
+        .OUTBOX_POLL_INTERVAL_MS,
+    ).toBe(250);
+    expect(() =>
+      loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x', OUTBOX_POLL_INTERVAL_MS: '1' }),
+    ).toThrow(/OUTBOX_POLL_INTERVAL_MS/);
+    expect(() => loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x', OUTBOX_LOCK_MS: 'abc' })).toThrow(
+      /OUTBOX_LOCK_MS/,
+    );
+  });
+});

@@ -1,22 +1,27 @@
 import mongoose from 'mongoose';
 import { loadWorkerConfig } from './config';
 import { createLogger } from './logger';
+import { createOutboxConsumer } from './outbox';
 
-// Foundation only: validates config, connects, and idles until job processing
-// (Agenda + transactional outbox) is added in a later step.
+// Foundation: validates config, connects, and runs the outbox consumer skeleton.
+// Handlers for Meta CAPI / WhatsApp / email are registered in later steps.
 async function main(): Promise<void> {
   const config = loadWorkerConfig();
   const log = createLogger(config.LOG_LEVEL);
   await mongoose.connect(config.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   log.info('connected to MongoDB, waiting for jobs');
 
+  const consumer = createOutboxConsumer(config, log);
+  consumer.start();
+  log.info({ destinations: consumer.handledDestinations }, 'outbox consumer started');
+
   const shutdown = async (): Promise<void> => {
+    await consumer.stop();
     await mongoose.disconnect();
     process.exit(0);
   };
   process.on('SIGINT', () => void shutdown());
   process.on('SIGTERM', () => void shutdown());
-  setInterval(() => undefined, 1 << 30);
 }
 
 main().catch((err: unknown) => {

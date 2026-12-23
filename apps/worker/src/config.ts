@@ -1,10 +1,17 @@
 import { z } from 'zod';
-import { LogLevelSchema, MongoUriSchema, NodeEnvSchema, parseEnv } from '@re-crm/shared';
+import { LogLevelSchema, MongoUriSchema, NodeEnvSchema, intEnv, parseEnv } from '@re-crm/shared';
 
 export const WorkerEnvSchema = z.object({
   NODE_ENV: NodeEnvSchema,
   MONGODB_URI: MongoUriSchema,
   LOG_LEVEL: LogLevelSchema,
+  /** How often an idle outbox consumer polls for work. */
+  OUTBOX_POLL_INTERVAL_MS: intEnv(1000, 50, 60_000),
+  /** How long a claimed event stays locked before another worker may take it (crash recovery). */
+  OUTBOX_LOCK_MS: intEnv(60_000, 1000, 3_600_000),
+  /** Retry delay = min(cap, base * 2^(attempt-1)) with jitter. */
+  OUTBOX_BACKOFF_BASE_MS: intEnv(5000, 100, 3_600_000),
+  OUTBOX_BACKOFF_CAP_MS: intEnv(3_600_000, 1000, 86_400_000),
 });
 export type WorkerConfig = z.infer<typeof WorkerEnvSchema>;
 
