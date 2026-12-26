@@ -1,0 +1,231 @@
+{
+  "app": {
+    "name": "RE-CRM",
+    "tagline": "Real estate CRM and marketing intelligence",
+    "skipToContent": "Skip to content"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "edit": "Edit",
+    "retry": "Retry",
+    "back": "Back",
+    "optional": "optional",
+    "required": "required",
+    "actions": "Actions",
+    "all": "All",
+    "none": "None",
+    "never": "Never",
+    "yes": "Yes",
+    "no": "No",
+    "clearFilters": "Clear filters"
+  },
+  "nav": {
+    "main": "Main navigation",
+    "mobile": "Primary navigation",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "admin": "Administration"
+  },
+  "topbar": {
+    "userMenu": "Account menu",
+    "signedInAs": "Signed in as",
+    "logout": "Sign out",
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "switchToBangla": "Switch language to Bangla",
+    "switchToEnglish": "Switch language to English"
+  },
+  "roles": {
+    "ADMIN": "Admin",
+    "MARKETING": "Marketing",
+    "SALES_MANAGER": "Sales manager",
+    "AGENT": "Agent",
+    "PARTNER": "Partner",
+    "VIEWER": "Viewer"
+  },
+  "status": {
+    "active": "Active",
+    "invited": "Invited",
+    "inactive": "Inactive"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "description": "Use your work account to continue.",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "forgot": "Forgot your password?",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "sessionExpired": "Your session has ended. Please sign in again."
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "description": "Enter your email and we will send a reset link if the account exists.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "sentTitle": "Check your email",
+      "sentBody": "If an account exists for that address, a reset link is on its way. The link works once and expires soon.",
+      "backToLogin": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "description": "Pick a password with at least {min} characters.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "submit": "Set new password",
+      "submitting": "Saving…",
+      "successTitle": "Password updated",
+      "successBody": "You can now sign in with your new password.",
+      "missingToken": "This reset link is missing its token. Open the link from your email again, or request a new one.",
+      "requestNew": "Request a new link"
+    },
+    "guard": {
+      "checking": "Checking your session…",
+      "forbiddenTitle": "You do not have access to this page",
+      "forbiddenBody": "Your role does not include this area. Ask an administrator if you need it.",
+      "goHome": "Go to dashboard"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome, {name}",
+    "roles": "Your roles",
+    "scope": "Record access",
+    "scopeAll": "All records",
+    "scopeTeam": "Your team's records",
+    "scopeOwn": "Your own records",
+    "apiStatus": "API status",
+    "apiChecking": "Checking…",
+    "apiHealthy": "Healthy",
+    "apiUnhealthy": "Unhealthy: database unavailable",
+    "apiUnreachable": "API unreachable"
+  },
+  "users": {
+    "title": "Users",
+    "description": "Manage who can sign in and what they can do.",
+    "create": "New user",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "roles": "Roles",
+      "status": "Status",
+      "lastLogin": "Last sign-in",
+      "created": "Created"
+    },
+    "filters": {
+      "status": "Status",
+      "role": "Role"
+    },
+    "empty": {
+      "title": "No users found",
+      "body": "Try different filters, or create the first user."
+    },
+    "error": {
+      "title": "Could not load users"
+    },
+    "row": {
+      "edit": "Edit {name}",
+      "deactivate": "Deactivate {name}",
+      "reactivate": "Reactivate {name}"
+    },
+    "form": {
+      "createTitle": "Create user",
+      "editTitle": "Edit user",
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone (E.164)",
+      "phoneHint": "Format: +8801712345678",
+      "roles": "Roles",
+      "password": "Initial password",
+      "passwordHint": "At least {min} characters.",
+      "sendInvite": "Send an invite email instead of setting a password",
+      "createSubmit": "Create user",
+      "inviteSubmit": "Send invite"
+    },
+    "deactivate": {
+      "title": "Deactivate this user?",
+      "body": "{name} will be signed out everywhere and will not be able to sign in until reactivated.",
+      "confirm": "Deactivate"
+    },
+    "reactivate": {
+      "title": "Reactivate this user?",
+      "body": "{name} will be able to sign in again.",
+      "confirm": "Reactivate"
+    },
+    "toast": {
+      "created": "User created",
+      "invited": "Invitation sent",
+      "updated": "User updated",
+      "deactivated": "User deactivated",
+      "reactivated": "User reactivated"
+    }
+  },
+  "table": {
+    "rowsPerPage": "Rows per page",
+    "pageOf": "Page {page} of {total}",
+    "total": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "sortBy": "Sort by {column}",
+    "sortedAsc": "sorted ascending",
+    "sortedDesc": "sorted descending"
+  },
+  "states": {
+    "emptyTitle": "Nothing here yet",
+    "errorTitle": "Something went wrong"
+  },
+  "validation": {
+    "required": "This field is required",
+    "email": "Enter a valid email address",
+    "phone": "Use E.164 format, for example +8801712345678",
+    "minLength": "Must be at least {min} characters",
+    "maxLength": "Must be at most {max} characters",
+    "tooCommon": "This password is too common",
+    "blank": "This field must not be blank",
+    "invalid": "This value is not valid",
+    "roles": "Select at least one role",
+    "mismatch": "Passwords do not match"
+  },
+  "errors": {
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "NETWORK": "Cannot reach the server. Check your connection and try again.",
+    "INVALID_CREDENTIALS": "The email or password is incorrect.",
+    "ACCOUNT_LOCKED": "Too many failed attempts. This account is locked for a while. Try again later.",
+    "ACCOUNT_DISABLED": "This account has been deactivated. Contact an administrator.",
+    "RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
+    "UNAUTHORIZED": "Please sign in to continue.",
+    "TOKEN_INVALID": "Your session is not valid. Please sign in again.",
+    "TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "REFRESH_TOKEN_INVALID": "Your session has ended. Please sign in again.",
+    "RESET_TOKEN_INVALID": "This reset link is invalid or has expired. Request a new one.",
+    "PASSWORD_INCORRECT": "The current password is incorrect.",
+    "FORBIDDEN": "You do not have permission to do that.",
+    "UNTRUSTED_ORIGIN": "This request was blocked for security reasons.",
+    "NOT_FOUND": "That item could not be found.",
+    "CONFLICT": "That conflicts with existing data.",
+    "DUPLICATE_KEY": "A record with these details already exists.",
+    "VERSION_CONFLICT": "Someone else changed this record. Reload and try again.",
+    "LAST_ADMIN": "At least one active administrator must remain.",
+    "VALIDATION_FAILED": "Some fields are not valid. Check them and try again.",
+    "BAD_REQUEST": "The request was not valid.",
+    "PAYLOAD_TOO_LARGE": "The request is too large.",
+    "SERVICE_UNAVAILABLE": "The service is unavailable. Try again shortly.",
+    "DB_UNAVAILABLE": "The service is unavailable. Try again shortly.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again.",
+    "INVALID_JSON": "The request could not be read.",
+    "NOSQL_OPERATOR_REJECTED": "The request contains characters that are not allowed.",
+    "IDEMPOTENCY_IN_PROGRESS": "This request is already being processed.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already used with different data."
+  }
+}
