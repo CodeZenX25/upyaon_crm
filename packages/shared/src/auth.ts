@@ -44,6 +44,15 @@ export const AUDIT_ACTIONS = [
   'unit.hold_expired',
   'unit.status_changed',
   'unit.imported',
+  'lead.created',
+  'lead.duplicate_merged',
+  'lead.updated',
+  'lead.deleted',
+  'lead.assigned',
+  'lead.stage_changed',
+  'lead.merged',
+  'pipeline.updated',
+  'assignment_rules.updated',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

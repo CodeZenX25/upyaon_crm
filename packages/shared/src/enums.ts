@@ -4,6 +4,7 @@ export const ROLES = ['ADMIN', 'MARKETING', 'SALES_MANAGER', 'AGENT', 'PARTNER',
 export const RoleSchema = z.enum(ROLES);
 export type Role = z.infer<typeof RoleSchema>;
 
+/** Pipeline stage keys. Labels, required fields, SLAs and allowed moves live in PipelineConfig. */
 export const LEAD_STAGES = [
   'new',
   'contacted',
@@ -11,8 +12,10 @@ export const LEAD_STAGES = [
   'site_visit_scheduled',
   'site_visit_done',
   'negotiation',
-  'booked',
+  'booking',
+  'sold',
   'lost',
+  'nurture',
 ] as const;
 export const LeadStageSchema = z.enum(LEAD_STAGES);
 export type LeadStage = z.infer<typeof LeadStageSchema>;
