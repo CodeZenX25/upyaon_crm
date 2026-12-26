@@ -461,3 +461,41 @@ if(res&&res.success){form.reset();msg.textContent=(res.data&&res.data.message)||
 }).catch(function(){btn.disabled=false;msg.textContent='Something went wrong. Please try again.'})});
 root.appendChild(form)}).catch(function(){});
 })();`;
+
+// ---- admin responses ---------------------------------------------------------------------------
+export const LeadFormSchema = z.object({
+  id: z.string(),
+  formKey: z.string(),
+  name: z.string(),
+  status: FormStatusSchema,
+  projectId: z.string().nullable(),
+  fields: z.array(FormFieldSchema),
+  consentText: z.string(),
+  consentWhatsapp: z.boolean(),
+  thankYouMessage: z.string(),
+  thankYouUrl: z.string().nullable(),
+  assignment: FormAssignmentSchema.nullable(),
+  allowedOrigins: z.array(z.string()),
+  captchaRequired: z.boolean(),
+  submissionCount: z.number(),
+  lastSubmissionAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type LeadForm = z.infer<typeof LeadFormSchema>;
+
+export const FormSnippetsSchema = z.object({
+  /** Where the form posts to. */
+  endpoint: z.string(),
+  /** Where the embed script is served from. */
+  scriptUrl: z.string(),
+  html: z.string(),
+  embed: z.string(),
+});
+export type FormSnippets = z.infer<typeof FormSnippetsSchema>;
+
+/** What the public endpoint answers on success. Deliberately the same for new and known leads. */
+export interface PublicSubmitResult {
+  ok: true;
+  message: string;
+}

@@ -154,11 +154,27 @@ export async function pushTouch(
  * duplicate counter. Returns null when the lead vanished or was merged meanwhile, so the caller
  * can start over.
  */
+/** Who a create/merge is done for: a signed-in user, or the system (a public form, an import). */
+export interface CaptureCaller {
+  /** The user to credit in activities, audit and events; null for an unauthenticated capture. */
+  actorId: string | null;
+  /** Who may see the result. null = nobody: the result never contains a lead. */
+  viewer: Actor | null;
+}
+
+export interface MergeOptions {
+  /** Free text the person wrote (a form's message). Stored as an escaped-on-render note. */
+  note?: string | null;
+  /** Audit this merge. Imports pass false and write one audit entry for the whole batch. */
+  audit?: boolean;
+}
+
 export async function mergeDuplicateSubmission(
-  actor: Actor,
+  who: CaptureCaller,
   existingId: Types.ObjectId,
   input: CreateLeadBody,
   meta: RequestMeta,
+  opts: MergeOptions = {},
 ): Promise<{ lead: Lead | null } | null> {
   return withTransaction(async (tx) => {
     const target = await LeadModel.findOne({ _id: existingId, mergedInto: null }).session(
@@ -205,26 +221,39 @@ export async function mergeDuplicateSubmission(
           type: 'note',
           summary: `Duplicate submission received (source: ${input.source}). Details were merged into this lead.`,
           occurredAt: now,
-          actorId: new Types.ObjectId(actor.id),
+          actorId: who.actorId ? new Types.ObjectId(who.actorId) : null,
           system: true,
         },
+        ...(opts.note
+          ? [
+              {
+                leadId: target._id,
+                type: 'note' as const,
+                summary: opts.note.slice(0, 2000),
+                occurredAt: now,
+                actorId: null,
+                system: false,
+              },
+            ]
+          : []),
       ],
       { session: tx.session, ordered: true },
     );
-    await recordAudit(
-      {
-        action: 'lead.duplicate_merged',
-        actorId: actor.id,
-        targetType: 'lead',
-        targetId: String(target._id),
-        metadata: { source: input.source },
-      },
-      meta,
-      tx.session,
-    );
+    if (opts.audit !== false)
+      await recordAudit(
+        {
+          action: 'lead.duplicate_merged',
+          actorId: who.actorId,
+          targetType: 'lead',
+          targetId: String(target._id),
+          metadata: { source: input.source },
+        },
+        meta,
+        tx.session,
+      );
     // The caller may not be allowed to see this lead (it belongs to someone else). Then the
     // merge still happened, but nothing about the lead is revealed.
-    return { lead: canAccessLead(actor, updated) ? toLead(updated) : null };
+    return { lead: who.viewer && canAccessLead(who.viewer, updated) ? toLead(updated) : null };
   });
 }
 

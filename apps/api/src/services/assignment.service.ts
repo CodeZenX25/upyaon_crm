@@ -78,6 +78,8 @@ export async function updateAssignmentRules(
 export interface AssignmentContext {
   source: LeadSource;
   projectInterestIds: readonly string[];
+  /** A rule that belongs to one capture form. It replaces the global rules for that form's leads. */
+  formRule?: { formKey: string; strategy: 'round_robin' | 'by_load'; agentIds: readonly string[] };
 }
 
 export interface Assignee {
@@ -125,16 +127,7 @@ async function loadPool(rule: AssignmentRule | null): Promise<PoolMember[]> {
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
-async function nextRoundRobin(key: string): Promise<number> {
-  const counter = await AssignmentCounterModel.findOneAndUpdate(
-    { key },
-    { $inc: { n: 1 } },
-    { upsert: true, returnDocument: 'after' },
-  ).lean();
-  return counter?.n ?? 1;
-}
-
-async function leastLoaded(pool: PoolMember[], maxOpen: number | null): Promise<PoolMember | null> {
+async function loadCounts(pool: PoolMember[]): Promise<Map<string, number>> {
   const rows = await LeadModel.aggregate<{ _id: Types.ObjectId; n: number }>([
     {
       $match: {
@@ -145,7 +138,15 @@ async function leastLoaded(pool: PoolMember[], maxOpen: number | null): Promise<
     },
     { $group: { _id: '$ownerId', n: { $sum: 1 } } },
   ]);
-  const load = new Map(rows.map((r) => [String(r._id), r.n]));
+  return new Map(rows.map((r) => [String(r._id), r.n]));
+}
+
+/** The member with the fewest open leads (ties: first in id order) who is under the cap. */
+function lightest(
+  pool: PoolMember[],
+  load: Map<string, number>,
+  maxOpen: number | null,
+): PoolMember | null {
   let best: PoolMember | null = null;
   let bestLoad = Infinity;
   for (const member of pool) {
@@ -159,6 +160,89 @@ async function leastLoaded(pool: PoolMember[], maxOpen: number | null): Promise<
   return best;
 }
 
+interface Resolved {
+  rule: AssignmentRule | null;
+  strategy: AssignmentStrategy;
+  /** Counter key for round robin. */
+  counterKey: string;
+  via: string;
+}
+
+async function resolve(ctx: AssignmentContext): Promise<Resolved | null> {
+  if (ctx.formRule) {
+    const fr = ctx.formRule;
+    const rule: AssignmentRule = {
+      id: `form:${fr.formKey}`,
+      name: 'form',
+      enabled: true,
+      strategy: fr.strategy,
+      match: {},
+      agentIds: [...fr.agentIds],
+      teamId: null,
+      maxOpenLeads: null,
+    } as AssignmentRule;
+    return { rule, strategy: fr.strategy, counterKey: `rr:form:${fr.formKey}`, via: 'form' };
+  }
+  const config = await getAssignmentConfig();
+  if (!config.enabled) return null;
+  const rule = config.rules.find((r) => matches(r, ctx)) ?? null;
+  const strategy = rule?.strategy ?? config.defaultStrategy;
+  if (strategy === 'manual') return null;
+  return {
+    rule,
+    strategy,
+    counterKey: `rr:${rule?.id ?? 'default'}`,
+    via: rule ? `rule:${rule.name}` : 'default',
+  };
+}
+
+/**
+ * Choose owners for `count` new leads at once (an import). Round robin reserves `count` counter slots
+ * with ONE atomic $inc, by_load reads the loads once and balances greedily in memory. Entries are
+ * null when nobody can be chosen.
+ */
+export async function pickAssignees(
+  ctx: AssignmentContext,
+  count: number,
+): Promise<Array<Assignee | null>> {
+  const none = () => Array.from({ length: count }, () => null);
+  if (count <= 0) return [];
+  const r = await resolve(ctx);
+  if (!r) return none();
+  const pool = await loadPool(r.rule);
+  if (pool.length === 0) return none();
+  const make = (m: PoolMember): Assignee => ({
+    ownerId: m.id,
+    teamId: m.teamId,
+    via: r.via,
+    strategy: r.strategy,
+  });
+  if (r.strategy === 'by_load') {
+    const load = await loadCounts(pool);
+    const out: Array<Assignee | null> = [];
+    for (let i = 0; i < count; i += 1) {
+      const m = lightest(pool, load, r.rule?.maxOpenLeads ?? null);
+      if (!m) out.push(null);
+      else {
+        load.set(String(m.id), (load.get(String(m.id)) ?? 0) + 1);
+        out.push(make(m));
+      }
+    }
+    return out;
+  }
+  const counter = await AssignmentCounterModel.findOneAndUpdate(
+    { key: r.counterKey },
+    { $inc: { n: count } },
+    { upsert: true, returnDocument: 'after' },
+  ).lean();
+  const last = counter?.n ?? count;
+  const first = last - count + 1;
+  return Array.from({ length: count }, (_, i) => {
+    const m = pool[(first + i - 1) % pool.length];
+    return m ? make(m) : null;
+  });
+}
+
 /**
  * Choose an owner for a new lead from the configured rules. Returns null when nobody should or can
  * be chosen (auto-assign off, a `manual` rule, or no eligible agent): the lead then waits for a manager.
@@ -168,29 +252,9 @@ async function leastLoaded(pool: PoolMember[], maxOpen: number | null): Promise<
  *  - by_project : like round_robin, but only for leads interested in the rule's projects.
  *  - by_load    : the agent with the fewest open leads (ties by id), skipping agents at maxOpenLeads.
  *    Two simultaneous picks may choose the same agent; the next pick corrects the balance.
+ *  - a form rule (`ctx.formRule`) replaces all of the above for that form's leads.
  */
 export async function pickAssignee(ctx: AssignmentContext): Promise<Assignee | null> {
-  const config = await getAssignmentConfig();
-  if (!config.enabled) return null;
-  const rule = config.rules.find((r) => matches(r, ctx)) ?? null;
-  const strategy = rule?.strategy ?? config.defaultStrategy;
-  if (strategy === 'manual') return null;
-
-  const pool = await loadPool(rule);
-  if (pool.length === 0) return null;
-
-  let chosen: PoolMember | null;
-  if (strategy === 'by_load') {
-    chosen = await leastLoaded(pool, rule?.maxOpenLeads ?? null);
-  } else {
-    const n = await nextRoundRobin(`rr:${rule?.id ?? 'default'}`);
-    chosen = pool[(n - 1) % pool.length] ?? null;
-  }
-  if (!chosen) return null;
-  return {
-    ownerId: chosen.id,
-    teamId: chosen.teamId,
-    via: rule ? `rule:${rule.name}` : 'default',
-    strategy,
-  };
+  const [one] = await pickAssignees(ctx, 1);
+  return one ?? null;
 }

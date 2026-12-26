@@ -6,6 +6,7 @@ import {
   normalizePhone,
   scopeFor,
   CLOSED_STAGES,
+  LEAD_SOURCES,
 } from '@re-crm/shared';
 import type {
   CreateLeadBody,
@@ -24,6 +25,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../lib/errors';
 import { buildListQuery } from '../lib/list-query';
 import type { ListQueryConfig } from '../lib/list-query';
 import { paginate } from '../lib/paginate';
+import { LeadActivityModel } from '../models/lead-activity.model';
 import { LeadAttributionModel } from '../models/lead-attribution.model';
 import { LeadFilterModel } from '../models/lead-filter.model';
 import { LeadModel } from '../models/lead.model';
@@ -38,6 +40,7 @@ import type { LeadRow } from './lead-access';
 import { leadDestinations, isMetaLead } from './lead-events';
 import { toAttribution, toLead, toStageHistory } from './lead-mapper';
 import { buildTouch, mergeDuplicateSubmission } from './lead-merge';
+import type { CaptureCaller } from './lead-merge';
 import { getPipelineConfig } from './pipeline.service';
 
 const STAGES = [
@@ -67,7 +70,7 @@ export const LEAD_LIST_CONFIG: ListQueryConfig = {
     stage: { type: 'enum', values: STAGES },
     source: {
       type: 'enum',
-      values: ['meta_lead_ad', 'website', 'whatsapp', 'manual', 'partner'],
+      values: [...LEAD_SOURCES],
     },
     ownerId: { type: 'objectId' },
     teamId: { type: 'objectId' },
@@ -174,6 +177,19 @@ async function chooseOwner(actor: Actor, input: CreateLeadBody) {
   return picked ? { ownerId: picked.ownerId, teamId: picked.teamId, via: picked.via } : null;
 }
 
+export interface OwnerChoice {
+  ownerId: Types.ObjectId;
+  teamId: Types.ObjectId | null;
+  via: string;
+}
+
+export interface CreateLeadCoreOptions {
+  /** Decides the owner. Called once per attempt that actually creates. */
+  resolveOwner: () => Promise<OwnerChoice | null>;
+  /** Free text from the person (a form message), kept as a note on the lead. */
+  note?: string | null;
+}
+
 /**
  * Create a lead, or merge into the existing one when the phone is already known (see
  * `mergeDuplicateSubmission`). Two requests with the same phone at the same moment: the unique
@@ -185,6 +201,21 @@ export async function createLead(
   meta: RequestMeta,
 ): Promise<CreateLeadResult> {
   requirePermission(actor, 'lead:create');
+  return createLeadCore({ actorId: actor.id, viewer: actor }, input, meta, {
+    resolveOwner: () => chooseOwner(actor, input),
+  });
+}
+
+/**
+ * The create/merge engine behind `createLead`, also used by public forms (no user) and imports.
+ * It does no permission check: the caller has already authorised the capture in its own way.
+ */
+export async function createLeadCore(
+  who: CaptureCaller,
+  input: CreateLeadBody,
+  meta: RequestMeta,
+  options: CreateLeadCoreOptions,
+): Promise<CreateLeadResult> {
   const keys = input.phones.map((p) => p.e164);
   const primary = input.phones.find((p) => p.primary) ?? input.phones[0];
   if (!primary) throw new ValidationError('At least one phone is required');
@@ -192,12 +223,14 @@ export async function createLead(
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const existing = await findByPhones(keys);
     if (existing) {
-      const merged = await mergeDuplicateSubmission(actor, existing._id, input, meta);
+      const merged = await mergeDuplicateSubmission(who, existing._id, input, meta, {
+        note: options.note ?? null,
+      });
       if (merged) return { lead: merged.lead, duplicate: true };
       continue; // the lead disappeared or was merged while we looked: start over
     }
 
-    const owner = await chooseOwner(actor, input);
+    const owner = await options.resolveOwner();
     try {
       return await withTransaction(async (tx) => {
         const now = new Date();
@@ -240,7 +273,7 @@ export async function createLead(
                   }
                 : { marketing: false, whatsapp: false, timestamp: null, source: null },
               nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
-              createdBy: oid(actor.id),
+              createdBy: who.actorId ? oid(who.actorId) : null,
             },
           ],
           { session: tx.session, ordered: true },
@@ -257,7 +290,7 @@ export async function createLead(
               leadId: lead._id,
               from: null,
               to: 'new',
-              actorId: oid(actor.id),
+              actorId: who.actorId ? oid(who.actorId) : null,
               at: now,
               durationMs: null,
               lostReason: null,
@@ -266,10 +299,24 @@ export async function createLead(
           ],
           { session: tx.session, ordered: true },
         );
+        if (options.note)
+          await LeadActivityModel.create(
+            [
+              {
+                leadId: lead._id,
+                type: 'note',
+                summary: options.note.slice(0, 2000),
+                occurredAt: now,
+                actorId: null,
+                system: false,
+              },
+            ],
+            { session: tx.session, ordered: true },
+          );
         await recordAudit(
           {
             action: 'lead.created',
-            actorId: actor.id,
+            actorId: who.actorId,
             ...target(String(lead._id)),
             metadata: {
               source: input.source,
@@ -288,7 +335,7 @@ export async function createLead(
             aggregateType: 'lead',
             aggregateId: String(lead._id),
             payload: { leadId: String(lead._id), source: input.source },
-            actorId: actor.id,
+            ...(who.actorId ? { actorId: who.actorId } : {}),
             correlationId: meta.requestId,
           }),
           {
@@ -298,7 +345,7 @@ export async function createLead(
             }),
           },
         );
-        return { lead: toLead(lead), duplicate: false };
+        return { lead: who.viewer ? toLead(lead) : null, duplicate: false };
       });
     } catch (err) {
       if (isDuplicateKeyError(err)) continue; // lost the race: the winner exists now, merge into it

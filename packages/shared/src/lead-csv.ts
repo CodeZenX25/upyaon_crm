@@ -401,3 +401,33 @@ export function guessLeadMapping(headers: readonly string[]): LeadImportMapping 
   }
   return out;
 }
+
+// ---- import results ----------------------------------------------------------------------------
+export const LeadImportSummarySchema = z.object({
+  /** Not set for a dry run: nothing was stored. */
+  batchId: z.string().nullable(),
+  dryRun: z.boolean(),
+  fileName: z.string(),
+  totalRows: z.number(),
+  /** Rows that would be / were new leads. */
+  created: z.number(),
+  /** Rows merged into an existing lead (in the database or earlier in the file). */
+  merged: z.number(),
+  /** Duplicate rows left alone because duplicates = skip. */
+  skipped: z.number(),
+  invalid: z.number(),
+  /** Rows that were valid but could not be saved (should be 0). */
+  failed: z.number(),
+  errors: z.array(
+    z.object({
+      row: z.number(),
+      column: z.enum(LEAD_IMPORT_FIELDS),
+      code: z.enum(LEAD_IMPORT_ERROR_CODES),
+      value: z.string(),
+    }),
+  ),
+  errorsTruncated: z.boolean(),
+  status: z.enum(['dry_run', 'running', 'completed', 'failed']),
+  createdAt: z.string().nullable(),
+});
+export type LeadImportSummary = z.infer<typeof LeadImportSummarySchema>;

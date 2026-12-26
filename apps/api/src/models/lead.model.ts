@@ -36,6 +36,7 @@ import type { SoftDeleteFields, SoftDeleteModel } from '../lib/base-schema';
  *  - { stage, createdAt: -1 }, { source, createdAt: -1 }: board and source filters
  *  - { ownerId, nextFollowUpAt }: "my follow-ups due"
  *  - { createdBy }: a creator keeps seeing the leads they entered
+ *  - { importBatchId } partial: the leads one CSV import created
  *  - { projectInterestIds }: leads interested in a project
  *  - { mergedInto } partial: find what was merged into a lead
  */
@@ -85,6 +86,8 @@ export interface LeadDoc extends SoftDeleteFields {
   mergedAt: Date | null;
   duplicateCount: number;
   createdBy: Types.ObjectId | null;
+  /** The CSV import that created this lead, if any. */
+  importBatchId: Types.ObjectId | null;
 }
 
 const objectId = mongoose.Schema.Types.ObjectId;
@@ -142,6 +145,7 @@ const leadSchema = createSoftDeleteSchema<LeadDoc>(
     mergedAt: { type: Date, default: null },
     duplicateCount: { type: Number, default: 0, min: 0 },
     createdBy: { type: objectId, default: null },
+    importBatchId: { type: objectId, default: null },
   },
   { collection: 'leads' },
 );
@@ -162,6 +166,10 @@ leadSchema.index({ stage: 1, createdAt: -1 });
 leadSchema.index({ source: 1, createdAt: -1 });
 leadSchema.index({ ownerId: 1, nextFollowUpAt: 1 });
 leadSchema.index({ createdBy: 1 });
+leadSchema.index(
+  { importBatchId: 1 },
+  { partialFilterExpression: { importBatchId: { $type: 'objectId' } } },
+);
 leadSchema.index({ projectInterestIds: 1 });
 leadSchema.index(
   { mergedInto: 1 },

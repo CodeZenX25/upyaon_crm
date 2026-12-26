@@ -65,6 +65,19 @@ export const ApiEnvSchema = z
     /** Per-IP limit for auth endpoints (login, forgot/reset password, refresh). */
     AUTH_RATE_LIMIT_LIMIT: intEnv(10, 1, 10_000),
     AUTH_RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
+
+    // --- public lead capture ---------------------------------------------------------------
+    /** Public URL of THIS api, put into the generated form snippets (the page posts here). */
+    PUBLIC_API_URL: z.url().default('http://localhost:3001'),
+    /** Per IP and form: submissions per window. */
+    PUBLIC_FORM_RATE_LIMIT_LIMIT: intEnv(10, 1, 10_000),
+    PUBLIC_FORM_RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
+    /** Per form, all visitors together: stops a distributed flood from filling the CRM. */
+    PUBLIC_FORM_GLOBAL_LIMIT: intEnv(300, 1, 1_000_000),
+    /** Largest accepted public form body, in bytes. */
+    PUBLIC_FORM_MAX_BODY_BYTES: intEnv(20_480, 1024, 1_048_576),
+    /** How long a submission id is remembered, so a replay is recognised. */
+    PUBLIC_FORM_REPLAY_TTL_HOURS: intEnv(24, 1, 720),
   })
   .superRefine((env, ctx) => {
     if (env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE)

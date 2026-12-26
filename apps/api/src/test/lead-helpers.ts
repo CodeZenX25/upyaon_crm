@@ -10,6 +10,9 @@ import {
   AssignmentCounterModel,
   PipelineConfigModel,
 } from '../models/lead-config.model';
+import { LeadFormModel } from '../models/lead-form.model';
+import { LeadFormSubmissionModel } from '../models/lead-form-submission.model';
+import { LeadImportBatchModel } from '../models/lead-import-batch.model';
 import { LeadModel } from '../models/lead.model';
 import { OutboxEventModel } from '../models/outbox-event.model';
 import { StageHistoryModel } from '../models/stage-history.model';
@@ -28,6 +31,9 @@ export async function initLeadModels(): Promise<void> {
       AssignmentConfigModel,
       AssignmentCounterModel,
       OutboxEventModel,
+      LeadFormModel,
+      LeadFormSubmissionModel,
+      LeadImportBatchModel,
     ].map((m) => m.init()),
   );
 }
@@ -44,6 +50,9 @@ export async function clearLeadData(): Promise<void> {
     AssignmentConfigModel.collection.deleteMany({}),
     AssignmentCounterModel.collection.deleteMany({}),
     OutboxEventModel.collection.deleteMany({}),
+    LeadFormModel.collection.deleteMany({}),
+    LeadFormSubmissionModel.collection.deleteMany({}),
+    LeadImportBatchModel.collection.deleteMany({}),
   ]);
 }
 
