@@ -12,3 +12,5 @@ export * from './inventory';
 export * from './unit-csv';
 export * from './phone';
 export * from './lead';
+export * from './lead-capture';
+export * from './lead-csv';

@@ -20,6 +20,16 @@ export const LEAD_STAGES = [
 export const LeadStageSchema = z.enum(LEAD_STAGES);
 export type LeadStage = z.infer<typeof LeadStageSchema>;
 
-export const LEAD_SOURCES = ['meta_lead_ad', 'website', 'whatsapp', 'manual', 'partner'] as const;
+export const LEAD_SOURCES = [
+  'meta_lead_ad',
+  'website',
+  'whatsapp',
+  'manual',
+  'partner',
+  'walk_in',
+  'referral',
+  'call',
+  'import',
+] as const;
 export const LeadSourceSchema = z.enum(LEAD_SOURCES);
 export type LeadSource = z.infer<typeof LeadSourceSchema>;

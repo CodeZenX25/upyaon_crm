@@ -231,7 +231,11 @@ export const CreateLeadBodySchema = z
     ownerId: ObjectIdSchema.optional(),
     autoAssign: z.boolean().default(true),
   })
-  .refine(budgetOrder, budgetOrderIssue);
+  .refine(budgetOrder, budgetOrderIssue)
+  .refine((v) => v.source !== 'referral' || (v.sourceDetail ?? '').length > 0, {
+    message: 'a referral needs sourceDetail (who referred the lead)',
+    path: ['sourceDetail'],
+  });
 export type CreateLeadBody = z.output<typeof CreateLeadBodySchema>;
 export type CreateLeadInput = z.input<typeof CreateLeadBodySchema>;
 

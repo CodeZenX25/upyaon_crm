@@ -31,6 +31,7 @@ const EXPECTED: Record<Role, Permission[]> = {
     'lead:create',
     'lead:update',
     'lead:assign',
+    'lead:import',
     'booking:read',
     'booking:create',
     'campaign:read',
