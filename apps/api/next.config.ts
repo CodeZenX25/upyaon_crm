@@ -9,6 +9,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The e2e run uses its own build dir so it can start while a normal dev server is running.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   poweredByHeader: false,
   transpilePackages: ['@re-crm/shared'],
   // mongoose must stay external to the server bundle.

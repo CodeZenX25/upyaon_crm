@@ -32,12 +32,15 @@ export default defineConfig({
       env: {
         MONGODB_URI: `mongodb://127.0.0.1:${DB_PORT}/recrm?directConnection=true`,
         LOG_LEVEL: 'silent',
+        NEXT_DIST_DIR: '.next-e2e',
         // Throwaway value for the e2e run only (the DB is in-memory). Not a real secret.
         JWT_ACCESS_SECRET: JWT_SECRET,
         // The browser's Origin (the web app) must be trusted for cookie endpoints (refresh, logout).
         APP_URL: `http://localhost:${WEB_PORT}`,
         // Many tests sign in from one IP within a minute.
         AUTH_RATE_LIMIT_LIMIT: '1000',
+        // Every browser shares one rate-limit bucket here, and the inventory grid makes many calls.
+        RATE_LIMIT_LIMIT: '10000',
       },
     },
     {
@@ -45,7 +48,7 @@ export default defineConfig({
       url: `http://localhost:${WEB_PORT}/login`,
       reuseExistingServer: reuse,
       timeout: 180_000,
-      env: { API_URL: `http://localhost:${API_PORT}` },
+      env: { API_URL: `http://localhost:${API_PORT}`, NEXT_DIST_DIR: '.next-e2e' },
     },
   ],
 });

@@ -15,6 +15,8 @@ if (!apiUrl) {
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  // The e2e run uses its own build dir so it can start while a normal dev server is running.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   poweredByHeader: false,
   transpilePackages: ['@re-crm/shared'],
   // Same-origin proxy to the API: no browser CORS needed for the web app, and the refresh cookie
