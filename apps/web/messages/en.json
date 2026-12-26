@@ -30,7 +30,9 @@
     "dashboard": "Dashboard",
     "users": "Users",
     "admin": "Administration",
-    "projects": "Projects"
+    "projects": "Projects",
+    "leadForms": "Lead forms",
+    "importLeads": "Import leads"
   },
   "topbar": {
     "userMenu": "Account menu",
@@ -243,7 +245,12 @@
     "DUPLICATE_LEAD": "Another lead already uses one of these phone numbers.",
     "STAGE_REQUIREMENTS_NOT_MET": "Some details are missing for this stage. Fill them in and try again.",
     "INVALID_ASSIGNEE": "That person cannot be given leads.",
-    "LEAD_MERGED": "This lead was merged into another one."
+    "LEAD_MERGED": "This lead was merged into another one.",
+    "CONSENT_REQUIRED": "Please tick the consent box to continue.",
+    "ORIGIN_NOT_ALLOWED": "This website is not allowed to use this form.",
+    "FORM_PAUSED": "This form is not accepting submissions right now.",
+    "CAPTCHA_FAILED": "The captcha check failed. Please try again.",
+    "CAPTCHA_UNAVAILABLE": "The captcha check is not available right now. Please try again later."
   },
   "inventory": {
     "projects": {
@@ -505,6 +512,224 @@
         "DUPLICATE_EXISTING": "This unit number already exists in the project.",
         "UNKNOWN_BLOCK": "This block does not exist in the project."
       }
+    }
+  },
+  "capture": {
+    "title": "Lead forms",
+    "description": "Website forms that send enquiries straight into the CRM.",
+    "create": "New form",
+    "emptyTitle": "No lead forms yet",
+    "emptyBody": "Create a form, copy its code and paste it into your website.",
+    "noMatchTitle": "No forms match",
+    "noMatchBody": "Try a different filter.",
+    "deleteTitle": "Delete this form?",
+    "deleteBody": "The form \"{name}\" will stop accepting submissions at once. Leads it already captured are kept.",
+    "deleteConfirm": "Delete form",
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "origins": "Allowed websites",
+      "submissions": "Submissions",
+      "last": "Last submission"
+    },
+    "status": {
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "row": {
+      "snippet": "Get code for {name}",
+      "edit": "Edit {name}",
+      "pause": "Pause {name}",
+      "resume": "Resume {name}",
+      "delete": "Delete {name}"
+    },
+    "toast": {
+      "created": "Form created.",
+      "updated": "Form saved.",
+      "paused": "Form paused.",
+      "resumed": "Form resumed.",
+      "deleted": "Form deleted."
+    },
+    "dialog": {
+      "editTitle": "Edit lead form",
+      "createTitle": "New lead form",
+      "description": "Choose the fields, the consent wording and the websites that may use this form.",
+      "createSubmit": "Create form"
+    },
+    "fields": {
+      "name": "Form name",
+      "status": "Status",
+      "project": "Project",
+      "formFields": "Fields on the form",
+      "fieldLabel": "Label for {field}",
+      "consentText": "Consent text",
+      "consentWhatsapp": "The consent also covers WhatsApp messages",
+      "thankYouMessage": "Thank-you message",
+      "thankYouUrl": "Thank-you page",
+      "allowedOrigins": "Allowed websites",
+      "captchaRequired": "Require a captcha"
+    },
+    "hints": {
+      "project": "Leads from this form are marked as interested in this project.",
+      "formFields": "Name and phone are always on the form and always required.",
+      "consentText": "Shown next to the tick box. Visitors must tick it to send the form.",
+      "thankYouUrl": "Optional. Visitors of a plain HTML form are sent to this page after sending.",
+      "allowedOrigins": "One address per line, like https://www.example.com. Only these sites can send the form. No wildcards.",
+      "captcha": "Needs a captcha provider to be connected on the server. Until then the form refuses submissions."
+    },
+    "placeholders": {
+      "origins": "https://www.example.com"
+    },
+    "fieldNames": {
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "budgetMax": "Budget",
+      "locationPreference": "Preferred location",
+      "flatSize": "Flat size",
+      "purpose": "Purpose",
+      "timeline": "Timeline",
+      "message": "Message"
+    },
+    "fieldDefaults": {
+      "name": "Full name",
+      "phone": "Phone",
+      "email": "Email",
+      "budgetMax": "Budget (BDT)",
+      "locationPreference": "Preferred location",
+      "flatSize": "Flat size (sqft)",
+      "purpose": "Purpose",
+      "timeline": "When do you want to buy?",
+      "message": "Message"
+    },
+    "defaults": {
+      "consent": "I agree to be contacted about this property by phone, SMS, WhatsApp or email.",
+      "thanks": "Thank you! We will call you soon."
+    },
+    "snippet": {
+      "title": "Code for {name}",
+      "description": "Paste this into your website. Only the websites you allowed can send the form.",
+      "tabs": "Code type",
+      "tab": {
+        "html": "Plain HTML form",
+        "embed": "Embed script"
+      },
+      "help": {
+        "html": "A normal HTML form. It works without JavaScript and posts straight to the CRM.",
+        "embed": "Two lines. The script draws the form from the settings, so later changes need no new code."
+      },
+      "origins": "Allowed websites: {origins}",
+      "copy": "Copy code",
+      "copied": "Copied",
+      "copyFailed": "Copying failed. Select the code and copy it by hand."
+    },
+    "sources": {
+      "meta_lead_ad": "Meta lead ad",
+      "website": "Website",
+      "whatsapp": "WhatsApp",
+      "manual": "Manual",
+      "partner": "Partner",
+      "walk_in": "Walk-in",
+      "referral": "Referral",
+      "call": "Phone call",
+      "import": "Import"
+    },
+    "import": {
+      "title": "Import leads from CSV",
+      "description": "Upload a spreadsheet saved as CSV. Duplicates are matched by phone number.",
+      "steps": "Import steps",
+      "stepLabel": "Step {n}: {name}",
+      "stepName": {
+        "file": "File",
+        "mapping": "Columns",
+        "options": "Options",
+        "preview": "Check",
+        "done": "Done"
+      },
+      "intro": "One lead per row, the first row holds the column names. You choose which column is which in the next step.",
+      "template": "Download template",
+      "file": "CSV file",
+      "fileHint": "Up to 2 MB and 5,000 rows.",
+      "errors": {
+        "notCsv": "Please choose a .csv file.",
+        "empty": "The file is empty.",
+        "tooLarge": "The file is larger than 2 MB.",
+        "noRows": "The file has a header but no rows.",
+        "malformed": "The file is not a valid CSV (check the quotes)."
+      },
+      "fileError": {
+        "EMPTY_FILE": "The file is empty.",
+        "MALFORMED_CSV": "The file is not a valid CSV (check the quotes).",
+        "TOO_MANY_ROWS": "The file has too many rows. Split it into smaller files.",
+        "NO_ROWS": "The file has a header but no rows.",
+        "COLUMN_NOT_FOUND": "These columns were not found in the file: {columns}.",
+        "DUPLICATE_COLUMNS": "These column names appear more than once: {columns}."
+      },
+      "mappingTitle": "Match the columns",
+      "mappingIntro": "File: {name}, {count, plural, one {# row} other {# rows}}. Name and phone are required.",
+      "fields": {
+        "name": "Name",
+        "phone": "Phone",
+        "phone2": "Second phone",
+        "email": "Email",
+        "sourceDetail": "Source detail",
+        "budgetMin": "Minimum budget",
+        "budgetMax": "Maximum budget",
+        "locationPreference": "Preferred location",
+        "flatSize": "Flat size",
+        "purpose": "Purpose",
+        "timeline": "Timeline",
+        "paymentMode": "Payment mode",
+        "tags": "Tags (separated by ;)"
+      },
+      "notMapped": "Not in the file",
+      "sample": "First rows of the file",
+      "mappingRequired": "Choose a column for name and for phone to continue.",
+      "next": "Next",
+      "optionsTitle": "Options",
+      "source": "Source of these leads",
+      "duplicates": "If a phone number already exists",
+      "duplicatesMerge": "Add the new details to the existing lead",
+      "duplicatesSkip": "Skip the row",
+      "consentTitle": "Consent",
+      "consentHint": "Leave both unticked unless these people agreed to be contacted. No consent is assumed.",
+      "consentMarketing": "They agreed to marketing contact",
+      "consentWhatsapp": "They agreed to WhatsApp messages",
+      "consentSource": "Where was consent given?",
+      "consentSourcePlaceholder": "for example event sign-up sheet",
+      "autoAssign": "Assign the new leads to agents automatically",
+      "check": "Check the file",
+      "checking": "Checking…",
+      "previewTitle": "What will happen",
+      "importing": "Importing…",
+      "importRows": "{count, plural, one {Import # lead} other {Import # leads}}",
+      "imported": "Import finished: {created} new, {merged} merged into existing leads.",
+      "failedRows": "{count, plural, one {# row could not be saved.} other {# rows could not be saved.}}",
+      "downloadReport": "Download error report",
+      "another": "Import another file",
+      "total": "Rows",
+      "created": "New leads",
+      "merged": "Merged",
+      "skippedRows": "Skipped",
+      "invalid": "With problems",
+      "noErrors": "No problems found.",
+      "errorsTitle": "Problems",
+      "row": "Row",
+      "column": "Column",
+      "problem": "Problem",
+      "value": "Value",
+      "error": {
+        "REQUIRED": "This is required.",
+        "INVALID_PHONE": "This phone number is not valid.",
+        "INVALID_EMAIL": "This email address is not valid.",
+        "INVALID_NUMBER": "This is not a valid number.",
+        "INVALID_VALUE": "This value is not one of the allowed choices.",
+        "TOO_LONG": "This is too long.",
+        "BUDGET_ORDER": "The minimum budget is higher than the maximum.",
+        "TOO_MANY": "Too many values."
+      },
+      "truncated": "Showing {shown} of {max} problems. Download the report for the full list.",
+      "showingFirst": "Showing the first {shown} of {total} problems."
     }
   }
 }

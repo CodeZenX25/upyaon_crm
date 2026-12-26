@@ -2,8 +2,11 @@ import { z } from 'zod';
 import {
   AuthSessionSchema,
   BlockSchema,
+  FormSnippetsSchema,
   ImportResultSchema,
   InventoryStatsSchema,
+  LeadFormSchema,
+  LeadImportSummarySchema,
   ProjectSchema,
   PublicUserSchema,
   UnitSchema,
@@ -17,6 +20,9 @@ import {
   type ForgotPasswordBody,
   type HoldUnitBody,
   type InviteUserBody,
+  type LeadFormBody,
+  type LeadImportInput,
+  type UpdateLeadFormBody,
   type LoginBody,
   type ResetPasswordBody,
   type UpdateBlockBody,
@@ -30,6 +36,8 @@ const UserListSchema = paginatedSchema(PublicUserSchema);
 export type UserList = z.infer<typeof UserListSchema>;
 const ProjectListSchema = paginatedSchema(ProjectSchema);
 const UnitListSchema = paginatedSchema(UnitSchema);
+const LeadFormListSchema = paginatedSchema(LeadFormSchema);
+export type LeadFormList = z.infer<typeof LeadFormListSchema>;
 const BlockListSchema = z.array(BlockSchema);
 export type ProjectList = z.infer<typeof ProjectListSchema>;
 export type UnitList = z.infer<typeof UnitListSchema>;
@@ -41,6 +49,13 @@ export interface UserListQuery {
   sort?: string;
   status?: string;
   role?: string;
+}
+
+export interface LeadFormListQuery {
+  page: number;
+  pageSize: number;
+  sort?: string;
+  status?: string;
 }
 
 export interface ProjectListQuery {
@@ -179,6 +194,29 @@ export function createApi(client: ApiClient) {
         contentType: 'text/csv',
         query: { dryRun: dryRun ? 'true' : 'false' },
         schema: ImportResultSchema,
+      }),
+    listLeadForms: (q: LeadFormListQuery, signal?: AbortSignal) => {
+      const query: Record<string, string | number | undefined> = {
+        page: q.page,
+        pageSize: q.pageSize,
+        sort: q.sort,
+      };
+      if (q.status) query['filter[status]'] = q.status;
+      return client.request('/api/lead-forms', { query, schema: LeadFormListSchema, signal });
+    },
+    createLeadForm: (body: LeadFormBody) =>
+      client.request('/api/lead-forms', { method: 'POST', body, schema: LeadFormSchema }),
+    updateLeadForm: (id: string, body: UpdateLeadFormBody) =>
+      client.request(`/api/lead-forms/${id}`, { method: 'PATCH', body, schema: LeadFormSchema }),
+    deleteLeadForm: (id: string) => client.request(`/api/lead-forms/${id}`, { method: 'DELETE' }),
+    getLeadFormSnippets: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/lead-forms/${id}/snippets`, { schema: FormSnippetsSchema, signal }),
+    /** `dryRun` validates and counts only; otherwise the valid rows are imported. */
+    importLeads: (body: LeadImportInput) =>
+      client.request('/api/lead-imports', {
+        method: 'POST',
+        body,
+        schema: LeadImportSummarySchema,
       }),
     inventoryStats: (projectId?: string, signal?: AbortSignal) =>
       client.request('/api/inventory/stats', {

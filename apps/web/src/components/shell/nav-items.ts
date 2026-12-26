@@ -1,11 +1,18 @@
-import { Building2, LayoutDashboard, Users, type LucideIcon } from 'lucide-react';
+import {
+  Building2,
+  FileInput,
+  LayoutDashboard,
+  Upload,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Permission } from '@re-crm/shared';
 
 export interface NavItem {
   id: string;
   href: string;
   /** Key in the "nav" translation namespace. */
-  labelKey: 'dashboard' | 'projects' | 'users';
+  labelKey: 'dashboard' | 'projects' | 'leadForms' | 'importLeads' | 'users';
   icon: LucideIcon;
   /** Hidden from people whose roles lack this permission. */
   permission?: Permission;
@@ -20,6 +27,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'projects',
     icon: Building2,
     permission: 'inventory:read',
+  },
+  {
+    id: 'lead-forms',
+    href: '/lead-forms',
+    labelKey: 'leadForms',
+    icon: FileInput,
+    permission: 'campaign:read',
+  },
+  {
+    id: 'import-leads',
+    href: '/leads/import',
+    labelKey: 'importLeads',
+    icon: Upload,
+    permission: 'lead:import',
   },
   { id: 'users', href: '/admin/users', labelKey: 'users', icon: Users, permission: 'user:read' },
 ];
