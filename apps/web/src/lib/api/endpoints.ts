@@ -1,20 +1,38 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
   AuthSessionSchema,
+  BlockSchema,
+  ImportResultSchema,
+  InventoryStatsSchema,
+  ProjectSchema,
   PublicUserSchema,
+  UnitSchema,
   paginatedSchema,
   type AssignRolesBody,
+  type ChangeUnitStatusBody,
+  type CreateBlockBody,
+  type CreateProjectBody,
+  type CreateUnitBody,
   type CreateUserBody,
   type ForgotPasswordBody,
+  type HoldUnitBody,
   type InviteUserBody,
   type LoginBody,
   type ResetPasswordBody,
+  type UpdateBlockBody,
+  type UpdateProjectBody,
+  type UpdateUnitBody,
   type UpdateUserBody,
 } from '@re-crm/shared';
 import type { ApiClient } from './client';
 
 const UserListSchema = paginatedSchema(PublicUserSchema);
 export type UserList = z.infer<typeof UserListSchema>;
+const ProjectListSchema = paginatedSchema(ProjectSchema);
+const UnitListSchema = paginatedSchema(UnitSchema);
+const BlockListSchema = z.array(BlockSchema);
+export type ProjectList = z.infer<typeof ProjectListSchema>;
+export type UnitList = z.infer<typeof UnitListSchema>;
 
 export interface UserListQuery {
   page: number;
@@ -23,6 +41,23 @@ export interface UserListQuery {
   sort?: string;
   status?: string;
   role?: string;
+}
+
+export interface ProjectListQuery {
+  page: number;
+  pageSize: number;
+  sort?: string;
+  status?: string;
+  type?: string;
+}
+
+export interface UnitListQuery {
+  page: number;
+  pageSize: number;
+  sort?: string;
+  status?: string;
+  blockId?: string;
+  unitType?: string;
 }
 
 /** Every call the web app makes, typed with the shared zod schemas (bodies in, data out). */
@@ -72,6 +107,85 @@ export function createApi(client: ApiClient) {
       client.request(`/api/users/${id}/deactivate`, { method: 'POST', schema: PublicUserSchema }),
     reactivateUser: (id: string) =>
       client.request(`/api/users/${id}/reactivate`, { method: 'POST', schema: PublicUserSchema }),
+
+    // ---- inventory ---------------------------------------------------------------------------
+    listProjects: (q: ProjectListQuery, signal?: AbortSignal) => {
+      const query: Record<string, string | number | undefined> = {
+        page: q.page,
+        pageSize: q.pageSize,
+        sort: q.sort,
+      };
+      if (q.status) query['filter[status]'] = q.status;
+      if (q.type) query['filter[type]'] = q.type;
+      return client.request('/api/projects', { query, schema: ProjectListSchema, signal });
+    },
+    getProject: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/projects/${id}`, { schema: ProjectSchema, signal }),
+    createProject: (body: CreateProjectBody) =>
+      client.request('/api/projects', { method: 'POST', body, schema: ProjectSchema }),
+    updateProject: (id: string, body: UpdateProjectBody) =>
+      client.request(`/api/projects/${id}`, { method: 'PATCH', body, schema: ProjectSchema }),
+    deleteProject: (id: string) => client.request(`/api/projects/${id}`, { method: 'DELETE' }),
+
+    listBlocks: (projectId: string, signal?: AbortSignal) =>
+      client.request(`/api/projects/${projectId}/blocks`, { schema: BlockListSchema, signal }),
+    createBlock: (projectId: string, body: CreateBlockBody) =>
+      client.request(`/api/projects/${projectId}/blocks`, {
+        method: 'POST',
+        body,
+        schema: BlockSchema,
+      }),
+    updateBlock: (id: string, body: UpdateBlockBody) =>
+      client.request(`/api/blocks/${id}`, { method: 'PATCH', body, schema: BlockSchema }),
+    deleteBlock: (id: string) => client.request(`/api/blocks/${id}`, { method: 'DELETE' }),
+
+    listUnits: (projectId: string, q: UnitListQuery, signal?: AbortSignal) => {
+      const query: Record<string, string | number | undefined> = {
+        page: q.page,
+        pageSize: q.pageSize,
+        sort: q.sort,
+      };
+      if (q.status) query['filter[status]'] = q.status;
+      if (q.blockId) query['filter[blockId]'] = q.blockId;
+      if (q.unitType) query['filter[unitType]'] = q.unitType;
+      return client.request(`/api/projects/${projectId}/units`, {
+        query,
+        schema: UnitListSchema,
+        signal,
+      });
+    },
+    createUnit: (projectId: string, body: CreateUnitBody) =>
+      client.request(`/api/projects/${projectId}/units`, {
+        method: 'POST',
+        body,
+        schema: UnitSchema,
+      }),
+    getUnit: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/units/${id}`, { schema: UnitSchema, signal }),
+    updateUnit: (id: string, body: UpdateUnitBody) =>
+      client.request(`/api/units/${id}`, { method: 'PATCH', body, schema: UnitSchema }),
+    deleteUnit: (id: string) => client.request(`/api/units/${id}`, { method: 'DELETE' }),
+    holdUnit: (id: string, body: Partial<HoldUnitBody> = {}) =>
+      client.request(`/api/units/${id}/hold`, { method: 'POST', body, schema: UnitSchema }),
+    releaseUnit: (id: string) =>
+      client.request(`/api/units/${id}/release`, { method: 'POST', schema: UnitSchema }),
+    changeUnitStatus: (id: string, body: ChangeUnitStatusBody) =>
+      client.request(`/api/units/${id}/status`, { method: 'POST', body, schema: UnitSchema }),
+    /** `dryRun` validates only; otherwise the valid rows are imported. `csv` is the file's text. */
+    importUnits: (projectId: string, csv: string, dryRun: boolean) =>
+      client.request(`/api/projects/${projectId}/units/import`, {
+        method: 'POST',
+        rawBody: csv,
+        contentType: 'text/csv',
+        query: { dryRun: dryRun ? 'true' : 'false' },
+        schema: ImportResultSchema,
+      }),
+    inventoryStats: (projectId?: string, signal?: AbortSignal) =>
+      client.request('/api/inventory/stats', {
+        query: { projectId },
+        schema: InventoryStatsSchema,
+        signal,
+      }),
   };
 }
 export type Api = ReturnType<typeof createApi>;

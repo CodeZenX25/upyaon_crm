@@ -148,3 +148,18 @@ describe('ApiClient', () => {
     );
   });
 });
+
+describe('ApiClient raw bodies', () => {
+  it('sends a raw text body with its content type instead of JSON', async () => {
+    const fetchImpl = routedFetch({ 'POST /api/up': () => ok({}) });
+    const client = new ApiClient({ fetchImpl });
+    await client.request('/api/up', {
+      method: 'POST',
+      rawBody: 'a,b\n1,2',
+      contentType: 'text/csv',
+    });
+    const init = fetchImpl.mock.calls[0]?.[1] as RequestInit;
+    expect(init.body).toBe('a,b\n1,2');
+    expect(new Headers(init.headers).get('content-type')).toBe('text/csv');
+  });
+});

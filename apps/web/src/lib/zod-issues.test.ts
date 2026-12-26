@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { z } from 'zod';
+import { z } from 'zod';
 import {
   ChangePasswordBodySchema,
   CreateUserBodySchema,
@@ -41,5 +41,15 @@ describe('translateIssue', () => {
       en.validation.phone,
     );
     expect(firstMessage(CreateUserBodySchema, { ...base, roles: [] })).toBe(en.validation.roles);
+  });
+});
+
+describe('translateIssue for inventory fields', () => {
+  it('maps number, integer, range and unit-number failures', () => {
+    const num = z.number().int().min(1).max(10);
+    expect(firstMessage(num, Number.NaN)).toBe(en.validation.number);
+    expect(firstMessage(num, 1.5)).toBe(en.validation.integer);
+    expect(firstMessage(num, 0)).toBe('Must be at least 1');
+    expect(firstMessage(num, 11)).toBe('Must be at most 10');
   });
 });

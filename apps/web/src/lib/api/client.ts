@@ -28,6 +28,9 @@ const EnvelopeSchema = z.object({
 export interface RequestOptions<S extends z.ZodType | undefined = undefined> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** Send this text as-is (e.g. a CSV file) instead of JSON. Use with contentType. */
+  rawBody?: string;
+  contentType?: string;
   query?: Record<string, string | number | undefined>;
   /** Send the Bearer token and refresh once on 401. Default true. */
   auth?: boolean;
@@ -120,9 +123,19 @@ export class ApiClient {
     path: string,
     options: RequestOptions<S>,
   ): Promise<S extends z.ZodType ? z.infer<S> : unknown> {
-    const { method = 'GET', body, query, auth = true, schema, signal } = options;
+    const {
+      method = 'GET',
+      body,
+      rawBody,
+      contentType,
+      query,
+      auth = true,
+      schema,
+      signal,
+    } = options;
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (rawBody !== undefined) headers['Content-Type'] = contentType ?? 'text/plain';
+    else if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (auth && this.accessToken) headers.Authorization = `Bearer ${this.accessToken}`;
 
     let res: Response;
@@ -130,7 +143,7 @@ export class ApiClient {
       res = await this.fetchImpl(this.baseUrl + path + toQueryString(query), {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: rawBody ?? (body === undefined ? undefined : JSON.stringify(body)),
         credentials: 'same-origin',
         cache: 'no-store',
         signal,

@@ -29,7 +29,8 @@
     "mobile": "Primary navigation",
     "dashboard": "Dashboard",
     "users": "Users",
-    "admin": "Administration"
+    "admin": "Administration",
+    "projects": "Projects"
   },
   "topbar": {
     "userMenu": "Account menu",
@@ -195,7 +196,15 @@
     "blank": "This field must not be blank",
     "invalid": "This value is not valid",
     "roles": "Select at least one role",
-    "mismatch": "Passwords do not match"
+    "mismatch": "Passwords do not match",
+    "number": "Enter a number",
+    "integer": "Enter a whole number",
+    "min": "Must be at least {min}",
+    "max": "Must be at most {max}",
+    "httpsUrl": "Enter a link starting with https://",
+    "date": "Enter a valid date",
+    "rangeOrder": "The minimum must not be higher than the maximum",
+    "unitNo": "Use letters, digits and - _ . / only"
   },
   "errors": {
     "UNKNOWN": "Something went wrong. Please try again.",
@@ -226,6 +235,268 @@
     "INVALID_JSON": "The request could not be read.",
     "NOSQL_OPERATOR_REJECTED": "The request contains characters that are not allowed.",
     "IDEMPOTENCY_IN_PROGRESS": "This request is already being processed.",
-    "IDEMPOTENCY_KEY_REUSED": "This request was already used with different data."
+    "IDEMPOTENCY_KEY_REUSED": "This request was already used with different data.",
+    "INVALID_STATE_TRANSITION": "This unit cannot move to that status.",
+    "UNIT_NOT_AVAILABLE": "This unit is no longer available. Someone else may have just held it.",
+    "INVENTORY_IN_USE": "This cannot be removed because it still has units in use.",
+    "IMPORT_FILE_INVALID": "The CSV file cannot be imported. Check the file and try again."
+  },
+  "inventory": {
+    "projects": {
+      "title": "Projects",
+      "description": "Property projects and their unit inventory.",
+      "create": "New project",
+      "emptyTitle": "No projects yet",
+      "emptyBody": "Create your first project to start adding units.",
+      "noMatchTitle": "No matching projects",
+      "noMatchBody": "Try changing or clearing the filters.",
+      "deleteTitle": "Delete project?",
+      "deleteBody": "Delete \"{name}\" and all its available units? This cannot be undone.",
+      "deleteConfirm": "Delete project"
+    },
+    "columns": {
+      "name": "Project",
+      "location": "Location",
+      "type": "Type",
+      "status": "Status",
+      "launch": "Launch",
+      "units": "Units",
+      "unitsValue": "{available} of {total} available",
+      "soldOut": "Sold out",
+      "percent": "{value}"
+    },
+    "row": {
+      "edit": "Edit {name}",
+      "delete": "Delete {name}"
+    },
+    "filters": {
+      "projectStatus": "Status",
+      "projectType": "Type",
+      "block": "Block",
+      "unitType": "Unit type",
+      "all": "All",
+      "statusGroup": "Filter units by status"
+    },
+    "detail": {
+      "back": "All projects",
+      "priceRange": "{min} – {max}",
+      "launch": "Launch: {date}",
+      "brochure": "Brochure",
+      "editProject": "Edit project",
+      "blocks": "Blocks",
+      "import": "Import CSV",
+      "addUnit": "Add unit",
+      "inventory": "Inventory",
+      "soldOut": "Sold out: {percent}"
+    },
+    "projectForm": {
+      "editTitle": "Edit project",
+      "createTitle": "New project",
+      "createSubmit": "Create project",
+      "brochureHint": "Optional. Must be an https link."
+    },
+    "unitForm": {
+      "editTitle": "Edit unit",
+      "createTitle": "Add unit",
+      "createSubmit": "Add unit",
+      "description": "Enter the unit details. Price is in whole BDT.",
+      "priceHint": "Whole taka, no decimals."
+    },
+    "fields": {
+      "projectName": "Project name",
+      "city": "City",
+      "area": "Area",
+      "address": "Address",
+      "projectType": "Project type",
+      "projectStatus": "Project status",
+      "launchDate": "Launch date",
+      "priceMin": "Lowest price",
+      "priceMax": "Highest price",
+      "brochureUrl": "Brochure link",
+      "description": "Description",
+      "unitNo": "Unit number",
+      "block": "Block",
+      "noBlock": "No block",
+      "unitType": "Unit type",
+      "floor": "Floor",
+      "sizeSqft": "Size (sqft)",
+      "bedrooms": "Bedrooms",
+      "facing": "Facing",
+      "noFacing": "Not set",
+      "price": "Price (BDT)"
+    },
+    "projectType": {
+      "RESIDENTIAL": "Residential",
+      "COMMERCIAL": "Commercial",
+      "MIXED_USE": "Mixed use",
+      "LAND": "Land"
+    },
+    "projectStatus": {
+      "UPCOMING": "Upcoming",
+      "ONGOING": "Ongoing",
+      "COMPLETED": "Completed",
+      "ON_HOLD": "On hold"
+    },
+    "unitStatus": {
+      "AVAILABLE": "Available",
+      "HELD": "Held",
+      "BOOKED": "Booked",
+      "SOLD": "Sold"
+    },
+    "unitType": {
+      "APARTMENT": "Apartment",
+      "DUPLEX": "Duplex",
+      "PENTHOUSE": "Penthouse",
+      "STUDIO": "Studio",
+      "SHOP": "Shop",
+      "OFFICE": "Office",
+      "PLOT": "Plot"
+    },
+    "facing": {
+      "N": "North",
+      "NE": "North-east",
+      "E": "East",
+      "SE": "South-east",
+      "S": "South",
+      "SW": "South-west",
+      "W": "West",
+      "NW": "North-west"
+    },
+    "toast": {
+      "projectCreated": "Project created.",
+      "projectUpdated": "Project updated.",
+      "projectDeleted": "Project deleted.",
+      "unitCreated": "Unit added.",
+      "unitUpdated": "Unit updated.",
+      "unitDeleted": "Unit deleted.",
+      "held": "Unit held.",
+      "released": "Hold released.",
+      "statusChanged": "Status updated.",
+      "blockAdded": "Block added.",
+      "blockRemoved": "Block removed."
+    },
+    "blocks": {
+      "title": "Blocks",
+      "description": "Blocks group units inside a project, for example Block A.",
+      "empty": "No blocks yet.",
+      "remove": "Remove {name}",
+      "name": "Block name",
+      "add": "Add block",
+      "removeTitle": "Remove block?",
+      "removeBody": "Remove \"{name}\"? A block that still has units cannot be removed.",
+      "removeConfirm": "Remove block"
+    },
+    "drawer": {
+      "title": "Unit {unitNo}",
+      "description": "Unit details and actions.",
+      "heldUntil": "Held until",
+      "heldBy": "Held by",
+      "you": "You",
+      "someoneElse": "A colleague",
+      "holdTitle": "Hold this unit",
+      "holdBody": "Holding keeps the unit for a client. It is released automatically when the time runs out.",
+      "holdFor": "Hold for",
+      "hold": "Hold unit",
+      "release": "Release hold",
+      "edit": "Edit",
+      "delete": "Delete unit",
+      "soldNote": "Sold units are final and cannot be changed.",
+      "deleteTitle": "Delete unit?",
+      "deleteBody": "Delete unit {unitNo}? This cannot be undone.",
+      "deleteConfirm": "Delete unit",
+      "changeTitle": "Change status?",
+      "changeBody": "Change unit {unitNo} to {status}?",
+      "changeConfirm": "Change status",
+      "duration": {
+        "m15": "15 minutes",
+        "m30": "30 minutes",
+        "m60": "1 hour",
+        "m120": "2 hours",
+        "m240": "4 hours",
+        "m1440": "24 hours"
+      },
+      "action": {
+        "AVAILABLE": "Mark available",
+        "BOOKED": "Mark booked",
+        "SOLD": "Mark sold"
+      }
+    },
+    "grid": {
+      "loading": "Loading units",
+      "noMatchTitle": "No matching units",
+      "noMatchBody": "Try another status or clear the filters.",
+      "emptyTitle": "No units yet",
+      "emptyBody": "Add units one by one or import them from a CSV file.",
+      "label": "Units",
+      "floorSize": "Floor {floor} · {size} sqft"
+    },
+    "import": {
+      "title": "Import units from CSV",
+      "step": {
+        "choose": "Choose a CSV file.",
+        "preview": "Review the check results before importing.",
+        "done": "Import finished."
+      },
+      "steps": "Import steps",
+      "stepLabel": "Step {n}: {name}",
+      "stepName": {
+        "choose": "Choose file",
+        "preview": "Preview",
+        "done": "Done"
+      },
+      "intro": "Upload a CSV file with one unit per row. The first row must be the column names.",
+      "columnsTitle": "Columns",
+      "rules": "Unit numbers must be unique in the project. Rows with problems are skipped and listed so you can fix them.",
+      "template": "Download template",
+      "file": "CSV file",
+      "fileHint": "Up to 2 MB.",
+      "checking": "Checking file…",
+      "previewFile": "File: {name}",
+      "total": "Rows",
+      "valid": "Valid",
+      "invalid": "With problems",
+      "ignored": "Ignored columns: {columns}",
+      "imported": "{count, plural, one {# unit imported.} other {# units imported.}}",
+      "skipped": "{count, plural, one {# row was skipped.} other {# rows were skipped.}}",
+      "downloadReport": "Download error report",
+      "another": "Import another file",
+      "finish": "Finish",
+      "importing": "Importing…",
+      "importRows": "{count, plural, one {Import # valid unit} other {Import # valid units}}",
+      "noErrors": "No problems found.",
+      "errorsTitle": "Problems",
+      "row": "Row",
+      "column": "Column",
+      "problem": "Problem",
+      "value": "Value",
+      "truncated": "Showing {shown} of {max} problems. Download the report for the full list.",
+      "showingFirst": "Showing the first {shown} of {total} problems.",
+      "errors": {
+        "notCsv": "Please choose a .csv file.",
+        "empty": "The file is empty.",
+        "tooLarge": "The file is larger than 2 MB."
+      },
+      "fileError": {
+        "EMPTY_FILE": "The file is empty.",
+        "NO_ROWS": "The file has column names but no rows.",
+        "MISSING_COLUMNS": "Required columns are missing: {columns}.",
+        "DUPLICATE_COLUMNS": "Some columns appear twice: {columns}.",
+        "TOO_MANY_ROWS": "The file has too many rows. Split it into smaller files.",
+        "UNTERMINATED_QUOTE": "A quoted value is not closed. Check the quotes in the file."
+      },
+      "error": {
+        "REQUIRED": "A value is required.",
+        "INVALID_NUMBER": "Not a valid number.",
+        "INVALID_INTEGER": "Must be a whole number.",
+        "OUT_OF_RANGE": "Value is out of the allowed range.",
+        "INVALID_ENUM": "Not an allowed value.",
+        "INVALID_FORMAT": "Wrong format.",
+        "TOO_LONG": "Value is too long.",
+        "COLUMN_COUNT": "Wrong number of columns in this row.",
+        "DUPLICATE_IN_FILE": "Duplicate unit number in this file.",
+        "DUPLICATE_EXISTING": "This unit number already exists in the project.",
+        "UNKNOWN_BLOCK": "This block does not exist in the project."
+      }
+    }
   }
 }
