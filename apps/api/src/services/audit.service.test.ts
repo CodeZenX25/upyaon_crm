@@ -145,4 +145,26 @@ describe('bootstrap admin', () => {
       createAdminUser({ name: 'Weak', email: 'weak@example.com', password: 'short' }),
     ).rejects.toThrow();
   });
+
+  it('a short password is only accepted with the dev escape hatch, never in production, never under 6', async () => {
+    const { createAdminUser } = await import('../lib/auth/bootstrap');
+    const { login } = await import('./auth.service');
+    const short = { name: 'Dev', email: 'dev@example.com', password: 'abc12345' };
+    await expect(createAdminUser(short)).rejects.toThrow();
+    await createAdminUser(short, { allowShortPassword: true });
+    await expect(
+      login({ email: short.email, password: short.password }, meta),
+    ).resolves.toBeTruthy();
+    await expect(
+      createAdminUser(
+        { ...short, email: 'tiny@example.com', password: 'abc' },
+        { allowShortPassword: true },
+      ),
+    ).rejects.toThrow();
+    vi.stubEnv('NODE_ENV', 'production');
+    await expect(
+      createAdminUser({ ...short, email: 'prod@example.com' }, { allowShortPassword: true }),
+    ).rejects.toThrow(/production/);
+    vi.unstubAllEnvs();
+  });
 });

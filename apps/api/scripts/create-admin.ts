@@ -1,3 +1,4 @@
+// Dev only: ADMIN_ALLOW_SHORT_PASSWORD=1 accepts a 6-11 character password (refused in production).
 // Usage (PowerShell):  $env:ADMIN_EMAIL='you@company.com'; $env:ADMIN_PASSWORD='a long passphrase'; pnpm --filter @re-crm/api admin:create
 import { createAdminUser } from '../src/lib/auth/bootstrap';
 import { disconnectDb } from '../src/lib/db';
@@ -10,11 +11,14 @@ if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
   process.exit(1);
 }
 try {
-  const { id } = await createAdminUser({
-    name: ADMIN_NAME ?? 'Administrator',
-    email: ADMIN_EMAIL,
-    password: ADMIN_PASSWORD,
-  });
+  const { id } = await createAdminUser(
+    {
+      name: ADMIN_NAME ?? 'Administrator',
+      email: ADMIN_EMAIL,
+      password: ADMIN_PASSWORD,
+    },
+    { allowShortPassword: process.env.ADMIN_ALLOW_SHORT_PASSWORD === '1' },
+  );
   console.log(`Admin created (id ${id}). You can now sign in at POST /api/auth/login.`);
 } catch (err) {
   // Print the reason only (zod issue paths / conflict text): never the input values.
