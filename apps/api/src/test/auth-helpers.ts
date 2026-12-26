@@ -31,7 +31,7 @@ export interface MakeUser {
 }
 
 export async function makeUser(over: MakeUser = {}) {
-  counter += 1;
+  const n = ++counter; // captured now: concurrent callers must not share a number
   const passwordHash =
     over.password === null
       ? null
@@ -39,8 +39,8 @@ export async function makeUser(over: MakeUser = {}) {
         ? await hashPassword(over.password)
         : await defaultHash();
   return UserModel.create({
-    name: over.name ?? `User ${counter}`,
-    email: over.email ?? `user${counter}@example.com`,
+    name: over.name ?? `User ${n}`,
+    email: over.email ?? `user${n}@example.com`,
     phone: over.phone ?? null,
     roles: over.roles ?? ['AGENT'],
     status: over.status ?? 'active',

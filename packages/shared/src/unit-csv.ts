@@ -60,6 +60,8 @@ export interface UnitCsvResult {
   rows: ParsedUnitRow[];
   /** Capped at IMPORT_MAX_REPORTED_ERRORS. */
   errors: ImportRowError[];
+  /** True when some errors were dropped because of the cap. */
+  errorsTruncated: boolean;
   /** Rows with at least one error (exact, even when `errors` is capped). */
   invalidRows: number;
   ignoredColumns: string[];
@@ -95,6 +97,7 @@ const emptyResult = (
   totalRows,
   rows: [],
   errors: [],
+  errorsTruncated: false,
   invalidRows: 0,
   ignoredColumns: ignored,
 });
@@ -120,6 +123,7 @@ function parseInteger(raw: string): Parsed<number> {
  * unit numbers wins and later copies are reported.
  */
 export function validateUnitCsv(text: string, ctx: UnitCsvContext): UnitCsvResult {
+  if (text.replace(/\uFEFF/g, '').trim() === '') return emptyResult({ reason: 'EMPTY_FILE' });
   let table: string[][];
   try {
     table = parseCsv(text);
@@ -154,6 +158,7 @@ export function validateUnitCsv(text: string, ctx: UnitCsvContext): UnitCsvResul
   const rows: ParsedUnitRow[] = [];
   const errors: ImportRowError[] = [];
   let invalidRows = 0;
+  let errorsTruncated = false;
   const seen = new Set<string>();
 
   body.forEach((cells, index) => {
@@ -249,7 +254,10 @@ export function validateUnitCsv(text: string, ctx: UnitCsvContext): UnitCsvResul
 
     if (problems.length > 0) {
       invalidRows++;
-      for (const p of problems) if (errors.length < IMPORT_MAX_REPORTED_ERRORS) errors.push(p);
+      for (const p of problems) {
+        if (errors.length < IMPORT_MAX_REPORTED_ERRORS) errors.push(p);
+        else errorsTruncated = true;
+      }
       return;
     }
     seen.add(normalizeUnitNo(unitNo));
@@ -266,7 +274,15 @@ export function validateUnitCsv(text: string, ctx: UnitCsvContext): UnitCsvResul
     });
   });
 
-  return { fatal: null, totalRows: body.length, rows, errors, invalidRows, ignoredColumns };
+  return {
+    fatal: null,
+    totalRows: body.length,
+    rows,
+    errors,
+    errorsTruncated,
+    invalidRows,
+    ignoredColumns,
+  };
 }
 
 /** Plain-English wording for the downloadable report (the on-screen list is translated by the UI). */

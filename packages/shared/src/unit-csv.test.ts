@@ -118,6 +118,7 @@ describe('validateUnitCsv: file level', () => {
   it('an empty file is rejected', () => {
     expect(validateUnitCsv('', ctx()).fatal).toEqual({ reason: 'EMPTY_FILE' });
     expect(validateUnitCsv('\n\n', ctx()).fatal).toEqual({ reason: 'EMPTY_FILE' });
+    expect(validateUnitCsv('  \n \uFEFF', ctx()).fatal).toEqual({ reason: 'EMPTY_FILE' });
   });
   it('a header with no rows is rejected', () => {
     expect(validateUnitCsv(HEADER, ctx()).fatal).toEqual({ reason: 'NO_ROWS' });
@@ -267,6 +268,7 @@ describe('validateUnitCsv: rows', () => {
     const r = validateUnitCsv(csv(...lines), ctx({ maxRows: 10_000 }));
     expect(r.invalidRows).toBe(n);
     expect(r.errors).toHaveLength(IMPORT_MAX_REPORTED_ERRORS);
+    expect(r.errorsTruncated).toBe(true);
   });
 
   it('truncates echoed values', () => {

@@ -33,6 +33,10 @@ export const ApiEnvSchema = z
     RATE_LIMIT_WINDOW_MS: intEnv(60_000, 1000, 86_400_000),
     MAX_BODY_BYTES: intEnv(1_048_576, 1024, 26_214_400),
     OUTBOX_MAX_ATTEMPTS: intEnv(OUTBOX_DEFAULT_MAX_ATTEMPTS, 1, 100),
+    /** Largest accepted CSV upload for the unit import, in bytes (default 2 MiB). */
+    IMPORT_MAX_BYTES: intEnv(2_097_152, 1024, 26_214_400),
+    /** Most data rows one unit import may contain. */
+    IMPORT_MAX_ROWS: intEnv(5000, 1, 50_000),
 
     // --- auth ---------------------------------------------------------------------------------
     /** HS256 signing key for access tokens: at least 32 chars of randomness. Never commit it. */
