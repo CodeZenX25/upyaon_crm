@@ -86,6 +86,9 @@ hold-expiry worker job are documented in [docs/inventory.md](docs/inventory.md).
 The lead model, pipeline, de-duplication, assignment, activities and stage moves are documented in
 [docs/lead-domain.md](docs/lead-domain.md).
 
+Lead capture (website forms with a public endpoint and generated snippets, manual sources, CSV import)
+is documented in [docs/lead-capture.md](docs/lead-capture.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.

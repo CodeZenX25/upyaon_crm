@@ -52,3 +52,31 @@ test('the create-user dialog has no axe violations', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Create user' })).toBeVisible();
   await expectNoViolations(page);
 });
+
+test('lead forms page and its dialog have no axe violations', async ({ page }) => {
+  await loginAs(page, ADMIN);
+  await page.goto('/lead-forms');
+  await expect(page.getByRole('heading', { name: 'Lead forms' })).toBeVisible();
+  // The table fades while loading; check it once it has settled.
+  await expect(
+    page.getByText('No lead forms yet').or(page.locator('table[aria-busy="false"]')),
+  ).toBeVisible({ timeout: 30_000 });
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'New form' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'New lead form' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('lead import wizard has no axe violations', async ({ page }) => {
+  await loginAs(page, ADMIN);
+  await page.goto('/leads/import');
+  await expect(page.getByRole('heading', { name: 'Import leads from CSV' })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByLabel('CSV file').setInputFiles({
+    name: 'leads.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Name,Phone\nRahim,01712845679\n'),
+  });
+  await expect(page.getByRole('heading', { name: 'Match the columns' })).toBeVisible();
+  await expectNoViolations(page);
+});

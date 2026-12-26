@@ -41,6 +41,10 @@ export default defineConfig({
         AUTH_RATE_LIMIT_LIMIT: '1000',
         // Every browser shares one rate-limit bucket here, and the inventory grid makes many calls.
         RATE_LIMIT_LIMIT: '10000',
+        // The generated website-form snippets must post to THIS api, and every test shares one IP.
+        PUBLIC_API_URL: `http://localhost:${API_PORT}`,
+        PUBLIC_FORM_RATE_LIMIT_LIMIT: '10000',
+        PUBLIC_FORM_GLOBAL_LIMIT: '100000',
       },
     },
     {
