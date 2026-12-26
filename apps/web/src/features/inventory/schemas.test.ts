@@ -21,6 +21,7 @@ const project = {
   launchDate: '',
   priceMin: '',
   priceMax: '',
+  totalUnits: '',
   brochureUrl: '',
   description: '',
 };
@@ -63,6 +64,13 @@ describe('ProjectFormSchema', () => {
       min: 100,
       max: 200,
     });
+  });
+
+  it('totalUnits is optional, whole and positive', () => {
+    expect(toProjectBody(project).totalUnits).toBeNull();
+    expect(toProjectBody({ ...project, totalUnits: '120' }).totalUnits).toBe(120);
+    expect(ProjectFormSchema.safeParse({ ...project, totalUnits: '0' }).success).toBe(false);
+    expect(ProjectFormSchema.safeParse({ ...project, totalUnits: '2.5' }).success).toBe(false);
   });
 
   it('only accepts https brochure links', () => {

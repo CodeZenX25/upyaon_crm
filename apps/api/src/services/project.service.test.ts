@@ -68,6 +68,7 @@ describe('project CRUD', () => {
     status: 'UPCOMING',
     launchDate: '2026-09-01',
     priceRange: { min: 5_000_000, max: 12_000_000 },
+    totalUnits: 120,
     brochureUrl: 'https://cdn.example.com/sky.pdf',
     description: 'Twelve floors.',
   };
@@ -81,6 +82,7 @@ describe('project CRUD', () => {
       type: 'RESIDENTIAL',
       status: 'UPCOMING',
       priceRange: { min: 5_000_000, max: 12_000_000 },
+      totalUnits: 120,
       brochureUrl: 'https://cdn.example.com/sky.pdf',
     });
     expect(project.launchDate).toBe('2026-09-01T00:00:00.000Z');
@@ -103,13 +105,14 @@ describe('project CRUD', () => {
     const updated = await updateProject(
       admin,
       project.id,
-      { status: 'ONGOING', brochureUrl: null, priceRange: null },
+      { status: 'ONGOING', brochureUrl: null, priceRange: null, totalUnits: null },
       meta,
     );
     expect(updated).toMatchObject({
       status: 'ONGOING',
       brochureUrl: null,
       priceRange: null,
+      totalUnits: null,
       name: 'Sky Heights',
     });
     expect(await auditActions({ action: 'project.updated' })).toHaveLength(1);

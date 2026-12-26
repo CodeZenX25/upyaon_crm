@@ -49,6 +49,7 @@ function toDoc(input: CreateProjectBody | UpdateProjectBody): Partial<ProjectDoc
   if (input.launchDate !== undefined)
     doc.launchDate = input.launchDate === null ? null : new Date(input.launchDate);
   if (input.priceRange !== undefined) doc.priceRange = input.priceRange;
+  if (input.totalUnits !== undefined) doc.totalUnits = input.totalUnits;
   if (input.brochureUrl !== undefined) doc.brochureUrl = input.brochureUrl;
   if (input.description !== undefined) doc.description = input.description;
   return doc;

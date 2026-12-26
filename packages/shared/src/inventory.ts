@@ -101,6 +101,8 @@ const ProjectFieldsSchema = z.object({
   status: ProjectStatusSchema.default('UPCOMING'),
   launchDate: DateStringSchema.nullable().optional(),
   priceRange: PriceRangeSchema.nullable().optional(),
+  /** How many units the project is planned to have (a target; real units are added or imported). */
+  totalUnits: z.number().int().min(1).max(100_000).nullable().optional(),
   brochureUrl: BrochureUrlSchema.nullable().optional(),
   description: trimmed(5000).nullable().optional(),
 });
@@ -169,6 +171,7 @@ export const ProjectSchema = z.object({
   status: ProjectStatusSchema,
   launchDate: z.string().nullable(),
   priceRange: z.object({ min: z.number(), max: z.number() }).nullable(),
+  totalUnits: z.number().nullable(),
   brochureUrl: z.string().nullable(),
   description: z.string().nullable(),
   createdAt: z.string(),

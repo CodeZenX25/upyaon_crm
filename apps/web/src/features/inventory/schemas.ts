@@ -57,6 +57,7 @@ export interface ProjectFormValues {
   launchDate: string;
   priceMin: string;
   priceMax: string;
+  totalUnits: string;
   brochureUrl: string;
   description: string;
 }
@@ -74,6 +75,10 @@ export const ProjectFormSchema = z
     launchDate: z.preprocess(emptyTo(null), CreateProjectBodySchema.shape.launchDate),
     priceMin: price,
     priceMax: price,
+    totalUnits: z.preprocess(
+      (v) => (typeof v === 'string' ? (v.trim() === '' ? null : Number(v.replace(/,/g, ''))) : v),
+      CreateProjectBodySchema.shape.totalUnits,
+    ),
     brochureUrl: z.preprocess(emptyTo(null), CreateProjectBodySchema.shape.brochureUrl),
     description: optionalText(5000),
   })
@@ -102,6 +107,7 @@ export function toProjectBody(values: ProjectFormValues): CreateProjectBody {
       v.priceMin !== undefined && v.priceMax !== undefined
         ? { min: v.priceMin, max: v.priceMax }
         : null,
+    totalUnits: v.totalUnits ?? null,
     brochureUrl: v.brochureUrl ?? null,
     description: v.description,
   });

@@ -263,7 +263,8 @@
       "units": "ইউনিট",
       "unitsValue": "{total}টির মধ্যে {available}টি খালি",
       "soldOut": "বিক্রি হয়েছে",
-      "percent": "{value}"
+      "percent": "{value}",
+      "planned": "পরিকল্পিত {count}টি"
     },
     "row": {
       "edit": "{name} সম্পাদনা করুন",
@@ -287,13 +288,15 @@
       "import": "CSV ইমপোর্ট",
       "addUnit": "ইউনিট যোগ করুন",
       "inventory": "ইনভেন্টরি",
-      "soldOut": "বিক্রি: {percent}"
+      "soldOut": "বিক্রি: {percent}",
+      "planned": "পরিকল্পিত ইউনিট {count}টি"
     },
     "projectForm": {
       "editTitle": "প্রজেক্ট সম্পাদনা",
       "createTitle": "নতুন প্রজেক্ট",
       "createSubmit": "প্রজেক্ট তৈরি করুন",
-      "brochureHint": "ঐচ্ছিক। অবশ্যই https লিংক হতে হবে।"
+      "brochureHint": "ঐচ্ছিক। অবশ্যই https লিংক হতে হবে।",
+      "totalUnitsHint": "এই প্রজেক্টে মোট কতটি ইউনিট থাকবে।"
     },
     "unitForm": {
       "editTitle": "ইউনিট সম্পাদনা",
@@ -323,7 +326,8 @@
       "bedrooms": "বেডরুম",
       "facing": "মুখ",
       "noFacing": "ঠিক করা হয়নি",
-      "price": "দাম (টাকা)"
+      "price": "দাম (টাকা)",
+      "totalUnits": "মোট ইউনিট"
     },
     "projectType": {
       "RESIDENTIAL": "আবাসিক",

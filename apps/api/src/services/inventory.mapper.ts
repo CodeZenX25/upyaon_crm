@@ -22,6 +22,7 @@ export function toProject(p: WithMeta<ProjectDoc>): Project {
     status: p.status,
     launchDate: iso(p.launchDate),
     priceRange: p.priceRange ? { min: p.priceRange.min, max: p.priceRange.max } : null,
+    totalUnits: p.totalUnits ?? null,
     brochureUrl: p.brochureUrl ?? null,
     description: p.description ?? null,
     createdAt: (p.createdAt ?? epoch).toISOString(),

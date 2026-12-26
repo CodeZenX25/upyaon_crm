@@ -263,7 +263,8 @@
       "units": "Units",
       "unitsValue": "{available} of {total} available",
       "soldOut": "Sold out",
-      "percent": "{value}"
+      "percent": "{value}",
+      "planned": "{count} planned"
     },
     "row": {
       "edit": "Edit {name}",
@@ -287,13 +288,15 @@
       "import": "Import CSV",
       "addUnit": "Add unit",
       "inventory": "Inventory",
-      "soldOut": "Sold out: {percent}"
+      "soldOut": "Sold out: {percent}",
+      "planned": "{count} units planned"
     },
     "projectForm": {
       "editTitle": "Edit project",
       "createTitle": "New project",
       "createSubmit": "Create project",
-      "brochureHint": "Optional. Must be an https link."
+      "brochureHint": "Optional. Must be an https link.",
+      "totalUnitsHint": "How many units this project will have in total."
     },
     "unitForm": {
       "editTitle": "Edit unit",
@@ -323,7 +326,8 @@
       "bedrooms": "Bedrooms",
       "facing": "Facing",
       "noFacing": "Not set",
-      "price": "Price (BDT)"
+      "price": "Price (BDT)",
+      "totalUnits": "Total units"
     },
     "projectType": {
       "RESIDENTIAL": "Residential",

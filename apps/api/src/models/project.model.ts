@@ -22,6 +22,7 @@ export interface ProjectDoc extends SoftDeleteFields {
   launchDate?: Date | null;
   /** Whole BDT. */
   priceRange?: { min: number; max: number } | null;
+  totalUnits?: number | null;
   brochureUrl?: string | null;
   description?: string | null;
   createdBy?: Types.ObjectId | null;
@@ -42,6 +43,7 @@ const projectSchema = createSoftDeleteSchema<ProjectDoc>(
       type: new mongoose.Schema({ min: Number, max: Number }, { _id: false }),
       default: null,
     },
+    totalUnits: { type: Number, default: null, min: 1, max: 100000 },
     brochureUrl: { type: String, default: null, maxlength: 500 },
     description: { type: String, default: null, maxlength: 5000 },
     createdBy: { type: mongoose.Schema.Types.ObjectId, default: null },

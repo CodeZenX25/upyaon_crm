@@ -65,6 +65,7 @@ export function ProjectFormDialog({
       launchDate: toInput(project?.launchDate ?? null),
       priceMin: project?.priceRange ? String(project.priceRange.min) : '',
       priceMax: project?.priceRange ? String(project.priceRange.max) : '',
+      totalUnits: project?.totalUnits ? String(project.totalUnits) : '',
       brochureUrl: project?.brochureUrl ?? '',
       description: project?.description ?? '',
     },
@@ -139,6 +140,16 @@ export function ProjectFormDialog({
               )}
             </Field>
           </div>
+          <Field
+            label={t('fields.totalUnits')}
+            optionalLabel={optional}
+            hint={t('projectForm.totalUnitsHint')}
+            error={errors.totalUnits?.message}
+          >
+            {(c) => (
+              <Input {...c} inputMode="numeric" autoComplete="off" {...register('totalUnits')} />
+            )}
+          </Field>
           <Field
             label={t('fields.launchDate')}
             optionalLabel={optional}

@@ -123,12 +123,14 @@ export function ProjectsPage() {
       header: t('columns.units'),
       cell: (p) => {
         const s = byProject.get(p.id);
-        return s
-          ? t('columns.unitsValue', {
-              available: format.number(s.counts.AVAILABLE),
-              total: format.number(s.total),
-            })
-          : tCommon('none');
+        if (!s) return tCommon('none');
+        const value = t('columns.unitsValue', {
+          available: format.number(s.counts.AVAILABLE),
+          total: format.number(s.total),
+        });
+        return p.totalUnits
+          ? `${value} · ${t('columns.planned', { count: format.number(p.totalUnits) })}`
+          : value;
       },
     },
     {

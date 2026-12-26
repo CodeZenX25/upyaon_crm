@@ -129,6 +129,11 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                   })}
                 </span>
               )}
+              {p.totalUnits && (
+                <span className="text-sm">
+                  {t('detail.planned', { count: format.number(p.totalUnits) })}
+                </span>
+              )}
               {p.launchDate && (
                 <span className="text-sm">
                   {t('detail.launch', {
