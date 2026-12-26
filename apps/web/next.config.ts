@@ -1,9 +1,15 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import fs from 'node:fs';
+import path from 'node:path';
+
+// Single shared env file at the repo root (real environment variables always win).
+const rootEnv = path.resolve(process.cwd(), '../../.env');
+if (fs.existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const apiUrl = process.env.API_URL;
 if (!apiUrl) {
-  throw new Error('Invalid configuration for web: API_URL is required (see apps/web/.env.example)');
+  throw new Error('Invalid configuration for web: API_URL is required (see the root .env.example)');
 }
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');

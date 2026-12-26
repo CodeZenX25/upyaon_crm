@@ -20,7 +20,7 @@ Prerequisites: Node 22+, pnpm 12 (version pinned via `packageManager`) (`corepac
 pnpm install
 
 # 2. Create env files
-pnpm setup:env      # creates .env (root, holds MONGODB_URI) and per-app env files; pnpm dev also does this
+pnpm setup:env      # creates the single root .env (MONGODB_URI, API_URL, JWT secret); pnpm dev also does this
 
 # 3. Start MongoDB (single-node replica set, so transactions work)
 pnpm db:memory     # in-memory replica set on :27017, keep it running in its own terminal
@@ -59,7 +59,7 @@ Tests use `mongodb-memory-server`, which downloads a MongoDB binary on first use
 
 ## Configuration
 
-Each app has a `.env.example`. Config is validated with zod at startup and the process **fails fast**
+All apps share one root `.env` (see `.env.example`). Config is validated with zod at startup and the process **fails fast**
 naming the missing or invalid variables (never their values). Schemas live in each app's
 `src/config.ts`, built on `parseEnv` from `packages/shared`.
 
@@ -84,7 +84,7 @@ documented in [docs/web-foundation.md](docs/web-foundation.md).
 
 ## Troubleshooting
 
-- `Invalid configuration for ...`: copy the `.env.example` files (step 2).
+- `Invalid configuration for ...`: run `pnpm setup:env` (step 2).
 - Cannot sign in at all: no user exists yet. Create the first admin (step 5).
-- Dashboard says "API unreachable": the api is not running, or `API_URL` in `apps/web/.env.local` is wrong.
+- Dashboard says "API unreachable": the api is not running, or `API_URL` in the root `.env` is wrong.
 - Dashboard says "Unhealthy": MongoDB is not running (step 3).

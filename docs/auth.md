@@ -164,7 +164,7 @@ The cookie becomes third-party: `COOKIE_SAMESITE=none` + `COOKIE_SECURE=true` (t
 1. Keep the access token **in memory** (a variable / React state), never `localStorage`. On page load call `POST /api/auth/refresh` to get one.
 2. When a call returns `401 TOKEN_EXPIRED`, call refresh **once** (share one in-flight promise across concurrent requests), then retry.
 3. `401 REFRESH_TOKEN_INVALID` ⇒ go to the login screen.
-4. Local plain-http development: Chrome and Firefox accept `Secure` cookies on `localhost`; Safari does not. For Safari set `COOKIE_SECURE=false` in `apps/api/.env.local` (never allowed in production).
+4. Local plain-http development: Chrome and Firefox accept `Secure` cookies on `localhost`; Safari does not. For Safari set `COOKIE_SECURE=false` in the root `.env` (never allowed in production).
 
 ### CSRF on cookie endpoints
 
@@ -172,19 +172,19 @@ The cookie becomes third-party: `COOKIE_SAMESITE=none` + `COOKIE_SECURE=true` (t
 
 ## 6. Configuration
 
-| Variable                               | Default                 | Notes                                                                                                                             |
-| -------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `JWT_ACCESS_SECRET`                    | **required**            | ≥ 32 chars. `pnpm dev` generates one into `apps/api/.env.local` if missing. Placeholder-looking values are rejected in production |
-| `JWT_ISSUER` / `JWT_AUDIENCE`          | `re-crm-api` / `re-crm` | Verified on every token                                                                                                           |
-| `REFRESH_TOKEN_TTL_DAYS`               | 30                      | Sliding                                                                                                                           |
-| `REFRESH_FAMILY_MAX_DAYS`              | 90                      | Absolute cap per login                                                                                                            |
-| `REFRESH_COOKIE_NAME`                  | `refresh_token`         |                                                                                                                                   |
-| `COOKIE_SECURE`                        | `true`                  | Must be `true` in production                                                                                                      |
-| `COOKIE_SAMESITE`                      | `lax`                   | `lax`, `strict`, `none`                                                                                                           |
-| `COOKIE_DOMAIN`                        | unset                   | Host-only cookie unless set                                                                                                       |
-| `APP_URL`                              | `http://localhost:3000` | Reset/invite links, trusted Origin                                                                                                |
-| `AUTH_RATE_LIMIT_LIMIT` / `_WINDOW_MS` | 10 / 60000              | Per IP, per endpoint                                                                                                              |
-| `TRUST_PROXY`                          | `false`                 | Needed behind a proxy, otherwise every client shares the IP `unknown` and one rate-limit bucket                                   |
+| Variable                               | Default                 | Notes                                                                                                                       |
+| -------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `JWT_ACCESS_SECRET`                    | **required**            | ≥ 32 chars. `pnpm dev` generates one into the root `.env` if missing. Placeholder-looking values are rejected in production |
+| `JWT_ISSUER` / `JWT_AUDIENCE`          | `re-crm-api` / `re-crm` | Verified on every token                                                                                                     |
+| `REFRESH_TOKEN_TTL_DAYS`               | 30                      | Sliding                                                                                                                     |
+| `REFRESH_FAMILY_MAX_DAYS`              | 90                      | Absolute cap per login                                                                                                      |
+| `REFRESH_COOKIE_NAME`                  | `refresh_token`         |                                                                                                                             |
+| `COOKIE_SECURE`                        | `true`                  | Must be `true` in production                                                                                                |
+| `COOKIE_SAMESITE`                      | `lax`                   | `lax`, `strict`, `none`                                                                                                     |
+| `COOKIE_DOMAIN`                        | unset                   | Host-only cookie unless set                                                                                                 |
+| `APP_URL`                              | `http://localhost:3000` | Reset/invite links, trusted Origin                                                                                          |
+| `AUTH_RATE_LIMIT_LIMIT` / `_WINDOW_MS` | 10 / 60000              | Per IP, per endpoint                                                                                                        |
+| `TRUST_PROXY`                          | `false`                 | Needed behind a proxy, otherwise every client shares the IP `unknown` and one rate-limit bucket                             |
 
 The access-token lifetime (15 min), lockout (5 attempts / 15 min), reset (30 min) and invite (72 h) lifetimes are constants in `packages/shared/src/auth.ts` on purpose: they are part of the security policy, not deployment knobs.
 
