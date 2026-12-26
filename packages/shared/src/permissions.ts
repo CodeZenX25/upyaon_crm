@@ -21,13 +21,23 @@ export const PERMISSIONS = [
   'campaign:manage',
   'report:read',
   'settings:manage',
+  'inventory:read',
+  'inventory:manage',
+  'inventory:hold',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 /** Role -> permissions. Single source of truth for backend guards and frontend UI gating. */
 export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   ADMIN: PERMISSIONS,
-  MARKETING: ['lead:read', 'campaign:read', 'campaign:manage', 'report:read'],
+  MARKETING: [
+    'lead:read',
+    'campaign:read',
+    'campaign:manage',
+    'report:read',
+    'inventory:read',
+    'inventory:manage',
+  ],
   SALES_MANAGER: [
     'user:read',
     'lead:read',
@@ -38,10 +48,20 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
     'booking:create',
     'campaign:read',
     'report:read',
+    'inventory:read',
+    'inventory:hold',
   ],
-  AGENT: ['lead:read', 'lead:create', 'lead:update', 'booking:read', 'booking:create'],
-  PARTNER: ['lead:read', 'lead:create'],
-  VIEWER: ['lead:read', 'booking:read', 'campaign:read', 'report:read'],
+  AGENT: [
+    'lead:read',
+    'lead:create',
+    'lead:update',
+    'booking:read',
+    'booking:create',
+    'inventory:read',
+    'inventory:hold',
+  ],
+  PARTNER: ['lead:read', 'lead:create', 'inventory:read'],
+  VIEWER: ['lead:read', 'booking:read', 'campaign:read', 'report:read', 'inventory:read'],
 };
 
 /** How much of a resource a role may see: every record, the team's records, or only its own. */

@@ -17,7 +17,14 @@ const P = (...p: Permission[]) => p;
  */
 const EXPECTED: Record<Role, Permission[]> = {
   ADMIN: [...PERMISSIONS],
-  MARKETING: P('lead:read', 'campaign:read', 'campaign:manage', 'report:read'),
+  MARKETING: P(
+    'lead:read',
+    'campaign:read',
+    'campaign:manage',
+    'report:read',
+    'inventory:read',
+    'inventory:manage',
+  ),
   SALES_MANAGER: P(
     'user:read',
     'lead:read',
@@ -28,10 +35,20 @@ const EXPECTED: Record<Role, Permission[]> = {
     'booking:create',
     'campaign:read',
     'report:read',
+    'inventory:read',
+    'inventory:hold',
   ),
-  AGENT: P('lead:read', 'lead:create', 'lead:update', 'booking:read', 'booking:create'),
-  PARTNER: P('lead:read', 'lead:create'),
-  VIEWER: P('lead:read', 'booking:read', 'campaign:read', 'report:read'),
+  AGENT: P(
+    'lead:read',
+    'lead:create',
+    'lead:update',
+    'booking:read',
+    'booking:create',
+    'inventory:read',
+    'inventory:hold',
+  ),
+  PARTNER: P('lead:read', 'lead:create', 'inventory:read'),
+  VIEWER: P('lead:read', 'booking:read', 'campaign:read', 'report:read', 'inventory:read'),
 };
 
 const cases = ROLES.flatMap((role) =>
@@ -78,7 +95,7 @@ describe('RBAC matrix: every role x every permission', () => {
   it('combines permissions of several roles and denies with no roles', () => {
     expect(hasPermission(['AGENT', 'MARKETING'], 'campaign:manage')).toBe(true);
     expect(hasPermission([], 'lead:read')).toBe(false);
-    expect(permissionsFor(['PARTNER'])).toEqual(['lead:read', 'lead:create']);
+    expect(permissionsFor(['PARTNER'])).toEqual(['lead:read', 'lead:create', 'inventory:read']);
   });
 });
 
