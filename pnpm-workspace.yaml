@@ -5,3 +5,6 @@ packages:
 allowBuilds:
   esbuild: true
   mongodb-memory-server: true
+  # optional native deps of next-intl (message extraction); not used here
+  '@parcel/watcher': false
+  '@swc/core': false

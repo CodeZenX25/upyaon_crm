@@ -33,4 +33,20 @@ export default tseslint.config(
     files: nextFiles,
     settings: { next: { rootDir: ['apps/web', 'apps/api'] } },
   },
+  // i18n: user-visible text must come from messages/*.json, never from JSX literals or attributes.
+  {
+    files: ['apps/web/src/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: {
+      'react/jsx-no-literals': [
+        'error',
+        {
+          noStrings: false,
+          noAttributeStrings: false,
+          ignoreProps: true,
+          allowedStrings: ['/', '·', '(', ')', '✓'],
+        },
+      ],
+    },
+  },
 );
