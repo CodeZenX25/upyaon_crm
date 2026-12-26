@@ -1,22 +1,25 @@
-# Single-node MongoDB replica set (required for transactions).
-services:
-  mongo:
-    image: mongo:8
-    container_name: re-crm-mongo
-    command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
-    ports:
-      - '27017:27017'
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      # Initiates the replica set on first run; healthy only once this node is PRIMARY.
-      test: >
-        mongosh --quiet --eval
-        "try { if (rs.status().myState === 1) quit(0); quit(1) } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}); quit(1) }"
-      interval: 5s
-      timeout: 10s
-      retries: 20
-      start_period: 5s
-
-volumes:
-  mongo-data:
+# DOCKER DISABLED FOR NOW (will be enabled in a later step). Uncomment everything below to re-enable.
+# Until then use `pnpm db:memory` for a local replica set.
+#
+# # Single-node MongoDB replica set (required for transactions).
+# services:
+#   mongo:
+#     image: mongo:8
+#     container_name: re-crm-mongo
+#     command: ['--replSet', 'rs0', '--bind_ip_all', '--port', '27017']
+#     ports:
+#       - '27017:27017'
+#     volumes:
+#       - mongo-data:/data/db
+#     healthcheck:
+#       # Initiates the replica set on first run; healthy only once this node is PRIMARY.
+#       test: >
+#         mongosh --quiet --eval
+#         "try { if (rs.status().myState === 1) quit(0); quit(1) } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}); quit(1) }"
+#       interval: 5s
+#       timeout: 10s
+#       retries: 20
+#       start_period: 5s
+#
+# volumes:
+#   mongo-data:

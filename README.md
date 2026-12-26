@@ -13,7 +13,7 @@ Project rules live in [CLAUDE.md](CLAUDE.md).
 
 ## Quick start (about 5 minutes)
 
-Prerequisites: Node 22+, pnpm 12 (version pinned via `packageManager`) (`corepack enable`), and either Docker **or** nothing else (see step 3).
+Prerequisites: Node 22+, pnpm 12 (version pinned via `packageManager`) (`corepack enable`), and nothing else (Docker is disabled for now).
 
 ```bash
 # 1. Install (also sets up git hooks)
@@ -23,8 +23,8 @@ pnpm install
 pnpm setup:env      # creates .env (root, holds MONGODB_URI) and per-app env files; pnpm dev also does this
 
 # 3. Start MongoDB (single-node replica set, so transactions work)
-pnpm db:up          # Docker
-# no Docker?  pnpm db:memory   (in-memory replica set on :27017, keep it running in its own terminal)
+pnpm db:memory     # in-memory replica set on :27017, keep it running in its own terminal
+# Docker is disabled for now: docker-compose.yml is commented out (re-enable in a later step)
 
 # 4. Run everything
 pnpm dev
@@ -43,9 +43,11 @@ You can also hit <http://localhost:3001/api/health> directly.
 | `pnpm typecheck` | `tsc --noEmit` in every package                                  |
 | `pnpm test`      | Vitest unit/integration tests with coverage (shared, api, etc.)  |
 | `pnpm test:e2e`  | Playwright smoke test (starts its own in-memory DB, api and web) |
-| `pnpm db:up`     | Start MongoDB replica set via Docker                             |
-| `pnpm db:down`   | Stop it                                                          |
-| `pnpm seed`      | Seed the database (placeholder until models exist)               |
+| `pnpm db:memory` | Start an in-memory MongoDB replica set (no Docker)               |
+
+<!-- Docker disabled for now: `pnpm db:up` / `pnpm db:down` return when docker-compose.yml is re-enabled -->
+
+| `pnpm seed` | Seed the database (placeholder until models exist) |
 
 First e2e run: `pnpm --filter @re-crm/web exec playwright install chromium`.
 Tests use `mongodb-memory-server`, which downloads a MongoDB binary on first use.

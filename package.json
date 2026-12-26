@@ -18,8 +18,8 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:e2e": "pnpm --filter @re-crm/web run test:e2e",
-    "db:up": "docker compose up -d --wait mongo",
-    "db:down": "docker compose down",
+    "//db:up": "docker compose up -d --wait mongo",
+    "//db:down": "docker compose down",
     "db:memory": "node scripts/mem-mongo.mjs",
     "seed": "pnpm --filter @re-crm/worker run seed",
     "prepare": "husky"
