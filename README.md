@@ -76,6 +76,11 @@ are documented in [docs/auth.md](docs/auth.md).
 The web app shell, i18n (English/Bangla), auth provider, API client, DataTable and form conventions are
 documented in [docs/web-foundation.md](docs/web-foundation.md).
 
+## Inventory
+
+Projects, blocks and units, the unit status state machine, atomic holds, CSV import, stats and the
+hold-expiry worker job are documented in [docs/inventory.md](docs/inventory.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.
