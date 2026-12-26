@@ -12,6 +12,10 @@ export const WorkerEnvSchema = z.object({
   /** Retry delay = min(cap, base * 2^(attempt-1)) with jitter. */
   OUTBOX_BACKOFF_BASE_MS: intEnv(5000, 100, 3_600_000),
   OUTBOX_BACKOFF_CAP_MS: intEnv(3_600_000, 1000, 86_400_000),
+  /** How often the job that releases expired unit holds runs. */
+  HOLD_EXPIRY_INTERVAL_MS: intEnv(60_000, 1000, 3_600_000),
+  /** Most holds released per run; the next run continues (keeps one run short). */
+  HOLD_EXPIRY_BATCH_SIZE: intEnv(500, 1, 10_000),
 });
 export type WorkerConfig = z.infer<typeof WorkerEnvSchema>;
 

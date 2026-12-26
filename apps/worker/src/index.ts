@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { loadWorkerConfig } from './config';
 import { createLogger } from './logger';
+import { createHoldExpiryJob } from './inventory';
 import { createOutboxConsumer } from './outbox';
 
 // Foundation: validates config, connects, and runs the outbox consumer skeleton.
@@ -15,8 +16,13 @@ async function main(): Promise<void> {
   consumer.start();
   log.info({ destinations: consumer.handledDestinations }, 'outbox consumer started');
 
+  const holdExpiry = createHoldExpiryJob(config, log);
+  holdExpiry.start();
+  log.info({ everyMs: config.HOLD_EXPIRY_INTERVAL_MS }, 'unit hold expiry job started');
+
   const shutdown = async (): Promise<void> => {
     await consumer.stop();
+    await holdExpiry.stop();
     await mongoose.disconnect();
     process.exit(0);
   };

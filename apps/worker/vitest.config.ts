@@ -18,6 +18,7 @@ export default defineConfig({
         'src/index.ts',
         'src/seed.ts',
         'src/outbox/index.ts',
+        'src/inventory/index.ts',
       ],
     },
   },

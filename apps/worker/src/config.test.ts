@@ -36,3 +36,20 @@ describe('worker outbox config', () => {
     );
   });
 });
+
+describe('worker hold expiry config', () => {
+  it('has defaults and bounds', () => {
+    const c = loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x' });
+    expect(c).toMatchObject({ HOLD_EXPIRY_INTERVAL_MS: 60_000, HOLD_EXPIRY_BATCH_SIZE: 500 });
+    expect(
+      loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x', HOLD_EXPIRY_INTERVAL_MS: '5000' })
+        .HOLD_EXPIRY_INTERVAL_MS,
+    ).toBe(5000);
+    expect(() =>
+      loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x', HOLD_EXPIRY_INTERVAL_MS: '10' }),
+    ).toThrow(/HOLD_EXPIRY_INTERVAL_MS/);
+    expect(() =>
+      loadWorkerConfig({ MONGODB_URI: 'mongodb://h/x', HOLD_EXPIRY_BATCH_SIZE: '0' }),
+    ).toThrow(/HOLD_EXPIRY_BATCH_SIZE/);
+  });
+});
