@@ -30,24 +30,29 @@ pnpm db:memory     # in-memory replica set on :27017, keep it running in its own
 pnpm dev
 ```
 
-Open <http://localhost:3000>: the home page calls `GET /api/health` and should show **Healthy**.
+```powershell
+# 5. In a second terminal: create the first admin (there is no public sign-up)
+$env:ADMIN_EMAIL='you@company.com'; $env:ADMIN_PASSWORD='a long passphrase'; pnpm --filter @re-crm/api admin:create
+```
+
+Open <http://localhost:3000> and sign in with that admin. The dashboard shows the API status (**Healthy**).
 You can also hit <http://localhost:3001/api/health> directly.
 
 ## Scripts (run from the repo root)
 
-| Script           | Purpose                                                          |
-| ---------------- | ---------------------------------------------------------------- |
-| `pnpm dev`       | Run api, web and worker in watch mode                            |
-| `pnpm build`     | Build all packages                                               |
-| `pnpm lint`      | ESLint (zero warnings allowed)                                   |
-| `pnpm typecheck` | `tsc --noEmit` in every package                                  |
-| `pnpm test`      | Vitest unit/integration tests with coverage (shared, api, etc.)  |
-| `pnpm test:e2e`  | Playwright smoke test (starts its own in-memory DB, api and web) |
-| `pnpm db:memory` | Start an in-memory MongoDB replica set (no Docker)               |
-
-<!-- Docker disabled for now: `pnpm db:up` / `pnpm db:down` return when docker-compose.yml is re-enabled -->
+| Script           | Purpose                                                         |
+| ---------------- | --------------------------------------------------------------- |
+| `pnpm dev`       | Run api, web and worker in watch mode                           |
+| `pnpm build`     | Build all packages                                              |
+| `pnpm lint`      | ESLint (zero warnings allowed)                                  |
+| `pnpm typecheck` | `tsc --noEmit` in every package                                 |
+| `pnpm test`      | Vitest unit/integration tests with coverage (shared, api, etc.) |
+| `pnpm test:e2e`  | Playwright e2e + axe (starts its own in-memory DB, api and web) |
+| `pnpm db:memory` | Start an in-memory MongoDB replica set (no Docker)              |
 
 | `pnpm seed` | Seed the database (placeholder until models exist) |
+
+<!-- Docker disabled for now: `pnpm db:up` / `pnpm db:down` return when docker-compose.yml is re-enabled -->
 
 First e2e run: `pnpm --filter @re-crm/web exec playwright install chromium`.
 Tests use `mongodb-memory-server`, which downloads a MongoDB binary on first use.
@@ -66,6 +71,11 @@ documented in [docs/backend-foundation.md](docs/backend-foundation.md).
 Authentication, users and RBAC (login, refresh rotation, roles, cookie/CORS setup, security notes)
 are documented in [docs/auth.md](docs/auth.md).
 
+## Frontend building blocks
+
+The web app shell, i18n (English/Bangla), auth provider, API client, DataTable and form conventions are
+documented in [docs/web-foundation.md](docs/web-foundation.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.
@@ -75,5 +85,6 @@ are documented in [docs/auth.md](docs/auth.md).
 ## Troubleshooting
 
 - `Invalid configuration for ...`: copy the `.env.example` files (step 2).
-- Home page says "API unreachable": the api is not running, or `API_URL` in `apps/web/.env.local` is wrong.
-- Home page says "Unhealthy": MongoDB is not running (step 3).
+- Cannot sign in at all: no user exists yet. Create the first admin (step 5).
+- Dashboard says "API unreachable": the api is not running, or `API_URL` in `apps/web/.env.local` is wrong.
+- Dashboard says "Unhealthy": MongoDB is not running (step 3).
