@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { RoleSchema } from './enums';
+import { PERMISSIONS, RECORD_SCOPES } from './permissions';
 
 // ---- constants shared by API and clients ------------------------------------------------------
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -140,3 +141,31 @@ export interface AuthSession {
   expiresIn: number;
   user: PublicUser;
 }
+
+// ---- response schemas (clients validate what the API returns) --------------------------------
+export const PublicUserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+  roles: z.array(RoleSchema),
+  status: z.enum(USER_STATUSES),
+  teamId: z.string().nullable(),
+  lastLoginAt: z.string().nullable(),
+  createdAt: z.string(),
+}) satisfies z.ZodType<PublicUser>;
+
+export const AuthSessionSchema = z.object({
+  accessToken: z.string().min(1),
+  tokenType: z.literal('Bearer'),
+  expiresIn: z.number().int().positive(),
+  user: PublicUserSchema,
+}) satisfies z.ZodType<AuthSession>;
+
+/** GET /api/auth/me */
+export const MeResponseSchema = z.object({
+  user: PublicUserSchema,
+  permissions: z.array(z.enum(PERMISSIONS)),
+  scope: z.enum(RECORD_SCOPES),
+});
+export type MeResponse = z.infer<typeof MeResponseSchema>;

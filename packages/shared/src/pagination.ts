@@ -19,3 +19,13 @@ export interface Paginated<T> {
   total: number;
   totalPages: number;
 }
+
+/** Response schema for a paginated list of items validated by `item`. */
+export const paginatedSchema = <T extends z.ZodType>(item: T) =>
+  z.object({
+    items: z.array(item),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+    totalPages: z.number().int(),
+  });
