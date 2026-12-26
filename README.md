@@ -81,6 +81,11 @@ documented in [docs/web-foundation.md](docs/web-foundation.md).
 Projects, blocks and units, the unit status state machine, atomic holds, CSV import, stats and the
 hold-expiry worker job are documented in [docs/inventory.md](docs/inventory.md).
 
+## Lead domain
+
+The lead model, pipeline, de-duplication, assignment, activities and stage moves are documented in
+[docs/lead-domain.md](docs/lead-domain.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.

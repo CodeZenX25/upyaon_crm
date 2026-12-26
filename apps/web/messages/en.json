@@ -239,7 +239,11 @@
     "INVALID_STATE_TRANSITION": "This unit cannot move to that status.",
     "UNIT_NOT_AVAILABLE": "This unit is no longer available. Someone else may have just held it.",
     "INVENTORY_IN_USE": "This cannot be removed because it still has units in use.",
-    "IMPORT_FILE_INVALID": "The CSV file cannot be imported. Check the file and try again."
+    "IMPORT_FILE_INVALID": "The CSV file cannot be imported. Check the file and try again.",
+    "DUPLICATE_LEAD": "Another lead already uses one of these phone numbers.",
+    "STAGE_REQUIREMENTS_NOT_MET": "Some details are missing for this stage. Fill them in and try again.",
+    "INVALID_ASSIGNEE": "That person cannot be given leads.",
+    "LEAD_MERGED": "This lead was merged into another one."
   },
   "inventory": {
     "projects": {
