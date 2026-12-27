@@ -13,6 +13,7 @@ import {
 import { LeadFormModel } from '../models/lead-form.model';
 import { LeadFormSubmissionModel } from '../models/lead-form-submission.model';
 import { LeadImportBatchModel } from '../models/lead-import-batch.model';
+import { LeadImportTemplateModel } from '../models/lead-import-template.model';
 import { LeadModel } from '../models/lead.model';
 import { OutboxEventModel } from '../models/outbox-event.model';
 import { StageHistoryModel } from '../models/stage-history.model';
@@ -34,6 +35,7 @@ export async function initLeadModels(): Promise<void> {
       LeadFormModel,
       LeadFormSubmissionModel,
       LeadImportBatchModel,
+      LeadImportTemplateModel,
     ].map((m) => m.init()),
   );
 }
@@ -53,6 +55,7 @@ export async function clearLeadData(): Promise<void> {
     LeadFormModel.collection.deleteMany({}),
     LeadFormSubmissionModel.collection.deleteMany({}),
     LeadImportBatchModel.collection.deleteMany({}),
+    LeadImportTemplateModel.collection.deleteMany({}),
   ]);
 }
 

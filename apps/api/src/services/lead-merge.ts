@@ -324,6 +324,14 @@ export async function mergeLeads(
     const first = earliest(target.firstContactedAt, source.firstContactedAt);
     if (first?.getTime() !== target.firstContactedAt?.getTime()) set.firstContactedAt = first;
     set.lastActivityAt = latest(target.lastActivityAt, source.lastActivityAt);
+    // The survivor also remembers the imported rows, so the same file is not imported again.
+    const importKeys = union(
+      target.importKeys,
+      [...source.importKeys, ...(source.metaLeadId ? [`meta:${source.metaLeadId}`] : [])],
+      1000,
+    );
+    if (importKeys.length !== target.importKeys.length) set.importKeys = importKeys;
+    set.customFields = { ...source.customFields, ...target.customFields };
     if (!target.ownerId && source.ownerId) {
       set.ownerId = source.ownerId;
       set.teamId = source.teamId;

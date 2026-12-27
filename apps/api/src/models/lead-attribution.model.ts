@@ -28,6 +28,8 @@ export interface TouchDoc {
   creativeName?: string;
   formId?: string;
   formName?: string;
+  platform?: string;
+  isOrganic?: boolean;
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
@@ -61,6 +63,8 @@ const touchSchema = new mongoose.Schema(
     creativeName: str(200),
     formId: str(100),
     formName: str(200),
+    platform: str(50),
+    isOrganic: { type: Boolean },
     utmSource: str(200),
     utmMedium: str(200),
     utmCampaign: str(200),

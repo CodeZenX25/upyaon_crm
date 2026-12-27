@@ -37,6 +37,8 @@ import type { SoftDeleteFields, SoftDeleteModel } from '../lib/base-schema';
  *  - { ownerId, nextFollowUpAt }: "my follow-ups due"
  *  - { createdBy }: a creator keeps seeing the leads they entered
  *  - { importBatchId } partial: the leads one CSV import created
+ *  - { metaLeadId } UNIQUE, sparse: one lead per Meta lead id, deleted leads included
+ *  - { importKeys }: recognise rows of a file that was imported before
  *  - { projectInterestIds }: leads interested in a project
  *  - { mergedInto } partial: find what was merged into a lead
  */
@@ -88,6 +90,12 @@ export interface LeadDoc extends SoftDeleteFields {
   createdBy: Types.ObjectId | null;
   /** The CSV import that created this lead, if any. */
   importBatchId: Types.ObjectId | null;
+  /** Meta's lead id. Absent (not null) when unknown, so the sparse unique index works. */
+  metaLeadId?: string;
+  /** One key per imported row that created or updated this lead ("meta:<id>" or "row:<hash>"). */
+  importKeys: string[];
+  /** Columns of an imported file that are not lead fields, by header. */
+  customFields: Record<string, string>;
 }
 
 const objectId = mongoose.Schema.Types.ObjectId;
@@ -146,6 +154,9 @@ const leadSchema = createSoftDeleteSchema<LeadDoc>(
     duplicateCount: { type: Number, default: 0, min: 0 },
     createdBy: { type: objectId, default: null },
     importBatchId: { type: objectId, default: null },
+    metaLeadId: { type: String, maxlength: 100 },
+    importKeys: { type: [String], default: [] },
+    customFields: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
   },
   { collection: 'leads' },
 );
@@ -170,6 +181,8 @@ leadSchema.index(
   { importBatchId: 1 },
   { partialFilterExpression: { importBatchId: { $type: 'objectId' } } },
 );
+leadSchema.index({ metaLeadId: 1 }, { unique: true, sparse: true });
+leadSchema.index({ importKeys: 1 });
 leadSchema.index({ projectInterestIds: 1 });
 leadSchema.index(
   { mergedInto: 1 },

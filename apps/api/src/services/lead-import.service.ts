@@ -1,35 +1,32 @@
 import { Types } from 'mongoose';
-import { ERROR_CODES, validateLeadCsv } from '@re-crm/shared';
+import { ERROR_CODES, LEAD_IMPORT_MAX_REPORTED_ERRORS, validateLeadCsv } from '@re-crm/shared';
 import type {
-  CreateLeadBody,
   LeadImportBody,
+  LeadImportRowError,
   LeadImportSummary,
   Paginated,
   ParsedLeadRow,
 } from '@re-crm/shared';
 import { getConfig } from '../config';
-import { createDomainEvent } from '../events/domain-event';
-import { publishDomainEvent } from '../events/outbox';
 import { requirePermission } from '../lib/auth/rbac';
 import type { Actor } from '../lib/auth/rbac';
-import { withTransaction } from '../lib/db';
 import { NotFoundError, ValidationError } from '../lib/errors';
 import { buildListQuery } from '../lib/list-query';
 import type { ListQueryConfig } from '../lib/list-query';
 import { paginate } from '../lib/paginate';
-import { LeadAttributionModel } from '../models/lead-attribution.model';
 import { LeadImportBatchModel } from '../models/lead-import-batch.model';
 import type { LeadImportBatchDoc } from '../models/lead-import-batch.model';
 import { LeadModel } from '../models/lead.model';
 import { ProjectModel } from '../models/project.model';
-import { StageHistoryModel } from '../models/stage-history.model';
 import { pickAssignees } from './assignment.service';
-import type { Assignee } from './assignment.service';
 import { recordAudit } from './audit.service';
 import type { RequestMeta } from './audit.service';
-import { leadDestinations } from './lead-events';
-import { buildTouch, mergeDuplicateSubmission } from './lead-merge';
-import { assertAssignable, createLeadCore } from './lead.service';
+import { saveImportTemplate } from './lead-import-template.service';
+import { addToLead, createLeads } from './lead-import.apply';
+import type { ImportContext, ImportOwner, NewRow } from './lead-import.apply';
+import { planImport } from './lead-import.plan';
+import type { PlannedRow } from './lead-import.plan';
+import { assertAssignable } from './lead.service';
 
 export const LEAD_IMPORT_LIST_CONFIG: ListQueryConfig = {
   sortable: ['createdAt'],
@@ -39,10 +36,8 @@ export const LEAD_IMPORT_LIST_CONFIG: ListQueryConfig = {
 
 const CHUNK = 500;
 const MERGE_CONCURRENCY = 8;
-const LOOKUP_CHUNK = 1000;
 const oid = (id: string) => new Types.ObjectId(id);
 const isDuplicateKeyError = (e: unknown): boolean => (e as { code?: unknown })?.code === 11000;
-const nameKeyOf = (name: string) => name.trim().toLowerCase();
 
 type BatchRow = LeadImportBatchDoc & { _id: Types.ObjectId; createdAt?: Date };
 
@@ -54,50 +49,17 @@ function toSummary(doc: BatchRow): LeadImportSummary {
     totalRows: doc.totalRows,
     created: doc.created,
     merged: doc.merged,
+    enriched: doc.enriched ?? 0,
     skipped: doc.skipped,
     invalid: doc.invalid,
+    invalidPhone: doc.invalidPhone ?? 0,
+    warnings: doc.warnings ?? 0,
     failed: doc.failed,
-    errors: doc.rowErrors,
+    errors: doc.rowErrors.map((e) => ({ ...e, severity: e.severity ?? 'error' })),
     errorsTruncated: doc.errorsTruncated,
     status: doc.status,
     createdAt: (doc.createdAt ?? doc.startedAt).toISOString(),
   };
-}
-
-/** One CSV row as the create body the Step 6 engine understands. */
-function rowToInput(row: ParsedLeadRow, body: LeadImportBody): CreateLeadBody {
-  return {
-    name: row.name,
-    phones: row.phones,
-    emails: row.emails,
-    source: body.source,
-    sourceDetail: row.sourceDetail ?? `Import: ${body.fileName}`.slice(0, 200),
-    projectInterestIds: body.projectId ? [body.projectId] : [],
-    budgetMin: row.budgetMin,
-    budgetMax: row.budgetMax,
-    locationPreference: row.locationPreference,
-    flatSize: row.flatSize,
-    purpose: row.purpose,
-    timeline: row.timeline,
-    paymentMode: row.paymentMode,
-    tags: row.tags,
-    ...(body.consent ? { consent: body.consent } : {}),
-    autoAssign: body.autoAssign,
-  };
-}
-
-/** Existing (not merged, not deleted) lead per phone, in a few big queries instead of one per row. */
-async function lookupExisting(phones: string[]): Promise<Map<string, Types.ObjectId>> {
-  const found = new Map<string, Types.ObjectId>();
-  for (let i = 0; i < phones.length; i += LOOKUP_CHUNK) {
-    const slice = phones.slice(i, i + LOOKUP_CHUNK);
-    const leads = await LeadModel.find({ phoneKeys: { $in: slice }, mergedInto: null })
-      .select('_id phoneKeys')
-      .lean();
-    for (const l of leads)
-      for (const k of l.phoneKeys) if (!found.has(k)) found.set(k, l._id as Types.ObjectId);
-  }
-  return found;
 }
 
 async function inPool<T>(items: T[], size: number, fn: (item: T) => Promise<void>): Promise<void> {
@@ -112,12 +74,27 @@ async function inPool<T>(items: T[], size: number, fn: (item: T) => Promise<void
   await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
 }
 
+/** The report: problems first, then the rows that were left alone, in file order. */
+function reportOf(errors: LeadImportRowError[], truncated: boolean, plan: PlannedRow[]) {
+  const skipped: LeadImportRowError[] = plan.flatMap((p) =>
+    p.kind === 'skip'
+      ? [{ row: p.row.row, column: 'row', code: p.code, value: '', severity: 'skipped' }]
+      : [],
+  );
+  const all = [...errors, ...skipped];
+  return {
+    errors: all.slice(0, LEAD_IMPORT_MAX_REPORTED_ERRORS).sort((a, b) => a.row - b.row),
+    errorsTruncated: truncated || all.length > LEAD_IMPORT_MAX_REPORTED_ERRORS,
+  };
+}
+
 /**
- * Import leads from CSV text. `dryRun` validates and counts only; a real run writes a batch record.
+ * Import leads from spreadsheet text. `dryRun` validates and counts only and writes nothing; a real
+ * run writes a batch record.
  *
- * Duplicates (a phone already on a lead, or repeated earlier in the file) go through the Step 6
- * dedupe: `merge` folds the row's new facts into the existing lead (a touchpoint and a note are
- * added, nothing is overwritten), `skip` leaves it alone. Bad rows are reported, never half-saved.
+ * A row that was imported before is skipped, so importing a file twice changes nothing. A phone that
+ * is already known is merged or skipped (`duplicates`), except that a lead without ad attribution
+ * gets the file's. Nothing on an existing lead is ever overwritten.
  */
 export async function importLeads(
   actor: Actor,
@@ -128,6 +105,8 @@ export async function importLeads(
   const result = validateLeadCsv(body.csv, {
     mapping: body.mapping,
     maxRows: getConfig().IMPORT_MAX_ROWS,
+    statusMap: body.statusMap,
+    ...(body.headerRow ? { headerRow: body.headerRow } : {}),
   });
   if (result.fatal)
     throw new ValidationError('The import file cannot be used', {
@@ -145,47 +124,32 @@ export async function importLeads(
       details: [{ path: 'projectId', code: 'not_found' }],
     });
 
-  // Classify every valid row: new lead, duplicate of a stored lead, or duplicate of an earlier row.
-  const existing = await lookupExisting([
-    ...new Set(result.rows.flatMap((r) => r.phones.map((p) => p.e164))),
-  ]);
-  const existingFor = (r: ParsedLeadRow): Types.ObjectId | null => {
-    for (const p of r.phones) {
-      const id = existing.get(p.e164);
-      if (id) return id;
-    }
-    return null;
-  };
-  const fresh: ParsedLeadRow[] = [];
-  const dupes: ParsedLeadRow[] = [];
-  for (const r of result.rows) {
-    if (r.duplicateOfRow === null && existingFor(r) === null) fresh.push(r);
-    else dupes.push(r);
-  }
-
+  const plan = await planImport(result.rows, body.duplicates);
+  const count = (kind: PlannedRow['kind']) => plan.filter((p) => p.kind === kind).length;
+  const report = reportOf(result.errors, result.errorsTruncated, plan);
   const base = {
-    dryRun: body.dryRun,
     fileName: body.fileName,
     totalRows: result.totalRows,
     invalid: result.invalidRows,
-    errors: result.errors,
-    errorsTruncated: result.errorsTruncated,
+    invalidPhone: result.invalidPhoneRows,
+    warnings: result.warningRows,
+    ...report,
   };
-  const skipping = body.duplicates === 'skip';
 
   if (body.dryRun)
     return {
       ...base,
+      dryRun: true,
       batchId: null,
-      created: fresh.length,
-      merged: skipping ? 0 : dupes.length,
-      skipped: skipping ? dupes.length : 0,
+      created: count('create'),
+      merged: count('merge'),
+      enriched: count('enrich'),
+      skipped: count('skip'),
       failed: 0,
       status: 'dry_run',
       createdAt: null,
     };
 
-  const startedAt = new Date();
   const batch = await LeadImportBatchModel.create({
     fileName: body.fileName,
     source: body.source,
@@ -194,201 +158,75 @@ export async function importLeads(
     mapping: body.mapping,
     totalRows: result.totalRows,
     invalid: result.invalidRows,
-    rowErrors: result.errors,
-    errorsTruncated: result.errorsTruncated,
-    startedAt,
+    invalidPhone: result.invalidPhoneRows,
+    warnings: result.warningRows,
+    rowErrors: report.errors,
+    errorsTruncated: report.errorsTruncated,
+    startedAt: new Date(),
     createdBy: oid(actor.id),
   });
-
-  let created = 0;
-  let merged = 0;
-  let failed = 0;
-  const leadIdByRow = new Map<number, Types.ObjectId>();
+  const ctx: ImportContext = { body, actorId: actor.id, batchId: batch._id, meta };
+  const totals = { created: 0, merged: 0, enriched: 0, skipped: count('skip'), failed: 0 };
 
   try {
+    const leadIdByRow = new Map<number, Types.ObjectId>();
+    const fresh = plan.filter((p) => p.kind === 'create');
     // Owners for all new leads at once (one counter bump for round robin).
-    const owners: Array<Assignee | null> =
-      fixedOwner || !body.autoAssign
-        ? fresh.map(() => null)
-        : await pickAssignees(
+    const picked: ImportOwner[] = fixedOwner
+      ? fresh.map(() => fixedOwner)
+      : body.autoAssign
+        ? await pickAssignees(
             { source: body.source, projectInterestIds: body.projectId ? [body.projectId] : [] },
             fresh.length,
-          );
-    const ownerOf = (i: number) =>
-      fixedOwner
-        ? { ownerId: fixedOwner.ownerId, teamId: fixedOwner.teamId, via: 'manual' }
-        : owners[i]
-          ? {
-              ownerId: (owners[i] as Assignee).ownerId,
-              teamId: (owners[i] as Assignee).teamId,
-              via: (owners[i] as Assignee).via,
-            }
-          : null;
+          )
+        : [];
+    const newRows: NewRow[] = fresh.map((p, i) => ({
+      row: p.row,
+      key: p.key,
+      owner: picked[i] ?? null,
+    }));
 
-    // 1. New leads, in chunks: three bulk inserts per transaction.
-    for (let start = 0; start < fresh.length; start += CHUNK) {
-      const rows = fresh.slice(start, start + CHUNK);
+    // 1. New leads, in chunks of one transaction each.
+    for (let start = 0; start < newRows.length; start += CHUNK) {
+      const chunk = newRows.slice(start, start + CHUNK);
       try {
-        await withTransaction(async (tx) => {
-          const now = new Date();
-          const docs = rows.map((r, i) => {
-            const owner = ownerOf(start + i);
-            const primary =
-              r.phones.find((p) => p.primary) ?? (r.phones[0] as (typeof r.phones)[0]);
-            return {
-              _id: new Types.ObjectId(),
-              name: r.name,
-              nameKey: nameKeyOf(r.name),
-              phones: r.phones.map((p) => ({
-                e164: p.e164,
-                primary: p.e164 === primary.e164,
-                suspicious: p.suspicious,
-                verified: false,
-              })),
-              primaryPhone: primary.e164,
-              phoneKeys: r.phones.map((p) => p.e164),
-              emails: r.emails,
-              source: body.source,
-              sourceDetail: r.sourceDetail ?? `Import: ${body.fileName}`.slice(0, 200),
-              stage: 'new' as const,
-              stageEnteredAt: now,
-              ownerId: owner?.ownerId ?? null,
-              teamId: owner?.teamId ?? null,
-              assignedAt: owner ? now : null,
-              projectInterestIds: body.projectId ? [oid(body.projectId)] : [],
-              budgetMin: r.budgetMin,
-              budgetMax: r.budgetMax,
-              locationPreference: r.locationPreference,
-              flatSize: r.flatSize,
-              purpose: r.purpose,
-              timeline: r.timeline,
-              paymentMode: r.paymentMode,
-              tags: r.tags,
-              consent: body.consent
-                ? {
-                    marketing: body.consent.marketing ?? false,
-                    whatsapp: body.consent.whatsapp ?? false,
-                    timestamp: now,
-                    source: body.consent.source ?? null,
-                  }
-                : { marketing: false, whatsapp: false, timestamp: null, source: null },
-              createdBy: oid(actor.id),
-              importBatchId: batch._id,
-            };
-          });
-          await LeadModel.insertMany(docs, { session: tx.session, ordered: true });
-          const touch = buildTouch(body.source, undefined, now);
-          await LeadAttributionModel.insertMany(
-            docs.map((d) => ({
-              leadId: d._id,
-              firstTouch: touch,
-              lastTouch: touch,
-              touchpoints: [touch],
-            })),
-            { session: tx.session, ordered: true },
-          );
-          await StageHistoryModel.insertMany(
-            docs.map((d) => ({
-              leadId: d._id,
-              from: null,
-              to: 'new',
-              actorId: oid(actor.id),
-              at: now,
-              durationMs: null,
-              lostReason: null,
-              note: null,
-            })),
-            { session: tx.session, ordered: true },
-          );
-          // Domain events: cheap unless a destination (e.g. Meta CAPI) needs an outbox row.
-          for (const d of docs) {
-            await publishDomainEvent(
-              tx,
-              createDomainEvent({
-                type: 'lead.created',
-                aggregateType: 'lead',
-                aggregateId: String(d._id),
-                payload: { leadId: String(d._id), source: body.source },
-                actorId: actor.id,
-                correlationId: meta.requestId,
-              }),
-              {
-                destinations: leadDestinations({
-                  consentMarketing: d.consent.marketing,
-                  isMetaLead: body.source === 'meta_lead_ad',
-                }),
-              },
-            );
-          }
-          docs.forEach((d, i) => leadIdByRow.set((rows[i] as ParsedLeadRow).row, d._id));
-        });
-        created += rows.length;
+        for (const [row, id] of await createLeads(ctx, chunk)) leadIdByRow.set(row, id);
+        totals.created += chunk.length;
       } catch (err) {
         if (!isDuplicateKeyError(err)) throw err;
-        // Someone created one of these phones while we were importing. Nothing from the chunk was
-        // saved: redo it row by row through the normal create-or-merge path.
-        for (const [i, r] of rows.entries()) {
-          try {
-            const owner = ownerOf(start + i);
-            const res = await createLeadCore(
-              { actorId: actor.id, viewer: actor },
-              rowToInput(r, body),
-              meta,
-              { resolveOwner: async () => owner },
-            );
-            if (res.lead) {
-              leadIdByRow.set(r.row, oid(res.lead.id));
-              await LeadModel.updateOne(
-                { _id: oid(res.lead.id) },
-                { $set: { importBatchId: batch._id } },
-              );
-            }
-            if (res.duplicate) merged += 1;
-            else created += 1;
-          } catch {
-            failed += 1;
-          }
-        }
+        // Someone saved one of these people while we were importing. Nothing from the chunk was
+        // written: redo it row by row.
+        for (const item of chunk) await createOne(ctx, item, leadIdByRow, totals);
       }
     }
 
-    // 2. Duplicates: merge into the lead they belong to, or leave them alone.
-    if (!skipping) {
-      const groups = new Map<string, ParsedLeadRow[]>();
-      const unresolved: ParsedLeadRow[] = [];
-      for (const r of dupes) {
-        const target =
-          existingFor(r) ??
-          (r.duplicateOfRow !== null ? leadIdByRow.get(r.duplicateOfRow) : undefined);
-        if (!target) {
-          unresolved.push(r);
-          continue;
-        }
-        const key = String(target);
-        groups.set(key, [...(groups.get(key) ?? []), r]);
+    // 2. Rows that add to a lead, in file order per lead.
+    const groups = new Map<string, Array<{ p: PlannedRow; row: ParsedLeadRow }>>();
+    for (const p of plan) {
+      if (p.kind !== 'merge' && p.kind !== 'enrich') continue;
+      const target = p.leadId ?? leadIdByRow.get(p.fileRow as number);
+      if (!target) {
+        totals.failed += 1;
+        continue;
       }
-      failed += unresolved.length;
-      await inPool([...groups.entries()], MERGE_CONCURRENCY, async ([targetId, rows]) => {
-        for (const r of rows) {
-          try {
-            const res = await mergeDuplicateSubmission(
-              { actorId: actor.id, viewer: null },
-              oid(targetId),
-              rowToInput(r, body),
-              meta,
-              { audit: false },
-            );
-            if (res) merged += 1;
-            else failed += 1;
-          } catch {
-            failed += 1;
-          }
-        }
-      });
+      const key = String(target);
+      groups.set(key, [...(groups.get(key) ?? []), { p, row: p.row }]);
     }
+    await inPool([...groups.entries()], MERGE_CONCURRENCY, async ([targetId, items]) => {
+      for (const { p, row } of items) {
+        const kind = p.kind as 'merge' | 'enrich';
+        try {
+          const done = await addToLead(ctx, oid(targetId), row, p.key, kind);
+          if (done === 'skipped') totals.skipped += 1;
+          else if (done === 'missing') totals.failed += 1;
+          else totals[kind === 'merge' ? 'merged' : 'enriched'] += 1;
+        } catch {
+          totals.failed += 1;
+        }
+      }
+    });
 
-    const skipped = skipping ? dupes.length : 0;
-    batch.set({ created, merged, skipped, failed, status: 'completed', finishedAt: new Date() });
+    batch.set({ ...totals, status: 'completed', finishedAt: new Date() });
     await batch.save();
     await recordAudit(
       {
@@ -399,23 +237,55 @@ export async function importLeads(
         metadata: {
           source: body.source,
           totalRows: result.totalRows,
-          created,
-          merged,
-          skipped,
           invalid: result.invalidRows,
-          failed,
+          consentConfirmed: Boolean(body.consent?.marketing || body.consent?.whatsapp),
+          ...totals,
         },
       },
       meta,
     );
+    await saveImportTemplate(actor.id, result.headers, body);
     return toSummary(batch);
   } catch (err) {
     await LeadImportBatchModel.updateOne(
       { _id: batch._id },
-      { $set: { status: 'failed', created, merged, failed, finishedAt: new Date() } },
+      { $set: { ...totals, status: 'failed', finishedAt: new Date() } },
     ).catch(() => undefined);
     throw err;
   }
+}
+
+/** One new row after its chunk hit a duplicate: it may exist by now. */
+async function createOne(
+  ctx: ImportContext,
+  item: NewRow,
+  leadIdByRow: Map<number, Types.ObjectId>,
+  totals: Record<'created' | 'merged' | 'enriched' | 'skipped' | 'failed', number>,
+): Promise<void> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const [planned] = await planImport([item.row], ctx.body.duplicates);
+      if (!planned || planned.kind === 'create') {
+        const made = await createLeads(ctx, [item]);
+        leadIdByRow.set(item.row.row, made.get(item.row.row) as Types.ObjectId);
+        totals.created += 1;
+      } else if (planned.kind === 'skip') {
+        totals.skipped += 1;
+        const owner = await LeadModel.findOne({ importKeys: item.key }).select('_id').lean();
+        if (owner) leadIdByRow.set(item.row.row, owner._id as Types.ObjectId);
+      } else {
+        const id = planned.leadId as Types.ObjectId;
+        leadIdByRow.set(item.row.row, id);
+        const done = await addToLead(ctx, id, item.row, item.key, planned.kind);
+        if (done === 'done') totals[planned.kind === 'merge' ? 'merged' : 'enriched'] += 1;
+        else totals.skipped += 1;
+      }
+      return;
+    } catch (err) {
+      if (!isDuplicateKeyError(err)) break;
+    }
+  }
+  totals.failed += 1;
 }
 
 export async function listLeadImports(

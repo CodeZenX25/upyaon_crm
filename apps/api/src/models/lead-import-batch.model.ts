@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import type { Types } from 'mongoose';
 import { LEAD_SOURCES } from '@re-crm/shared';
-import type { LeadImportErrorCode, LeadImportField, LeadSource } from '@re-crm/shared';
+import type { LeadImportRowError, LeadSource } from '@re-crm/shared';
 import { createBaseSchema } from '../lib/base-schema';
 
 /**
@@ -26,12 +26,10 @@ export interface LeadImportBatchDoc {
   skipped: number;
   invalid: number;
   failed: number;
-  rowErrors: Array<{
-    row: number;
-    column: LeadImportField;
-    code: LeadImportErrorCode;
-    value: string;
-  }>;
+  enriched: number;
+  invalidPhone: number;
+  warnings: number;
+  rowErrors: LeadImportRowError[];
   errorsTruncated: boolean;
   startedAt: Date;
   finishedAt: Date | null;
@@ -50,6 +48,9 @@ const schema = createBaseSchema<LeadImportBatchDoc>(
     created: { type: Number, default: 0 },
     merged: { type: Number, default: 0 },
     skipped: { type: Number, default: 0 },
+    enriched: { type: Number, default: 0 },
+    invalidPhone: { type: Number, default: 0 },
+    warnings: { type: Number, default: 0 },
     invalid: { type: Number, default: 0 },
     failed: { type: Number, default: 0 },
     rowErrors: { type: [mongoose.Schema.Types.Mixed], default: [] },

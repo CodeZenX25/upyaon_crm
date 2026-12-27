@@ -45,7 +45,9 @@ describe('a 5,000 row file with bad rows, duplicates and existing leads', () => 
       makeActor(['AGENT']),
     ]);
 
-    // 3,600 new + 300 already in the CRM + 400 repeated inside the file + 700 bad = 5,000
+    // 3,600 new + 300 already in the CRM + 400 repeated inside the file + 700 with bad values.
+    // Of the 700, the 350 with a bad name or phone are rejected; the 350 with only a bad email or
+    // budget are imported, with that value kept as extra information.
     const fresh = Array.from({ length: 3600 }, () => nextPhone());
     const known = Array.from({ length: 300 }, () => nextPhone());
     for (const p of known) await insertLead({ phone: p });
@@ -91,10 +93,12 @@ describe('a 5,000 row file with bad rows, duplicates and existing leads', () => 
       batchId: null,
       status: 'dry_run',
       totalRows: 5000,
-      created: 3600,
+      created: 3950,
       merged: 700,
       skipped: 0,
-      invalid: 700,
+      invalid: 350,
+      invalidPhone: 175,
+      warnings: 350,
       failed: 0,
     });
     expect(dry.errors.length).toBeGreaterThanOrEqual(700);
@@ -111,24 +115,24 @@ describe('a 5,000 row file with bad rows, duplicates and existing leads', () => 
       dryRun: false,
       status: 'completed',
       totalRows: 5000,
-      created: 3600,
+      created: 3950,
       merged: 700,
       skipped: 0,
-      invalid: 700,
+      invalid: 350,
       failed: 0,
     });
     expect(real.batchId).toBeTruthy();
     expect(Date.now() - t0).toBeLessThan(60_000);
 
-    expect(await LeadModel.countDocuments({})).toBe(3900);
+    expect(await LeadModel.countDocuments({})).toBe(4250);
     const batchLeads = await LeadModel.find({ importBatchId: real.batchId }).lean();
-    expect(batchLeads).toHaveLength(3600);
+    expect(batchLeads).toHaveLength(3950);
     expect(batchLeads.every((l) => l.source === 'import' && l.createdBy !== null)).toBe(true);
     expect(batchLeads.every((l) => l.consent.marketing && l.consent.source === 'csv_import')).toBe(
       true,
     );
-    expect(await StageHistoryModel.countDocuments({ to: 'new' })).toBe(3600);
-    expect(await LeadAttributionModel.countDocuments({})).toBe(3600 + 300);
+    expect(await StageHistoryModel.countDocuments({ to: 'new' })).toBe(3950);
+    expect(await LeadAttributionModel.countDocuments({})).toBe(3950 + 300);
 
     // 300 duplicates of stored leads + 400 of in-file rows, each noted as a duplicate
     const dupTotal = (
@@ -142,7 +146,7 @@ describe('a 5,000 row file with bad rows, duplicates and existing leads', () => 
       { $group: { _id: '$ownerId', n: { $sum: 1 } } },
     ]);
     expect(owned).toHaveLength(3);
-    for (const o of owned) expect(o.n).toBe(1200);
+    expect(owned.map((o) => o.n).sort()).toEqual([1316, 1317, 1317]);
     expect(agents.map((a) => a.id).sort()).toEqual(owned.map((o) => String(o._id)).sort());
 
     // text fields are stored verbatim
@@ -151,6 +155,11 @@ describe('a 5,000 row file with bad rows, duplicates and existing leads', () => 
     // one audit entry for the whole batch, none per lead
     expect(await auditActions({ action: 'lead.imported' })).toEqual(['lead.imported']);
     expect(await auditActions({ action: 'lead.created' })).toEqual([]);
+
+    // importing the same file again changes nothing
+    const again = await importLeads(actor, bodyOf(csv), meta);
+    expect(again).toMatchObject({ created: 0, merged: 0, enriched: 0, skipped: 4650, failed: 0 });
+    expect(await LeadModel.countDocuments({})).toBe(4250);
 
     // the batch record keeps the row errors; the report neutralises formulas
     const stored = await getLeadImport(actor, real.batchId as string);
@@ -238,7 +247,7 @@ describe('options', () => {
     expect(await LeadModel.countDocuments({})).toBe(0);
   });
 
-  it('stores markup in free-text columns as text, and rejects it in tags', async () => {
+  it('stores markup in free-text columns as text, and keeps a bad tag as extra information', async () => {
     const { actor } = await makeActor(['ADMIN']);
     const tag = '<img src=x onerror=alert(1)>';
     const headers = [`Name ${tag}`, 'Phone', 'Detail', 'Place', 'Tags'];
@@ -264,8 +273,13 @@ describe('options', () => {
       }),
       meta,
     );
-    expect(r).toMatchObject({ created: 1, invalid: 1, fileName: `${tag}.csv` });
-    expect(r.errors).toEqual([expect.objectContaining({ row: 3, column: 'tags' })]);
+    expect(r).toMatchObject({ created: 2, invalid: 0, warnings: 1, fileName: `${tag}.csv` });
+    expect(r.errors).toEqual([
+      expect.objectContaining({ row: 3, column: 'tags', severity: 'warning' }),
+    ]);
+    const bad = await LeadModel.findOne({ name: 'Bad tag' });
+    expect(bad?.tags).toEqual([]);
+    expect(bad?.customFields).toEqual({ Tags: tag });
     expect(await LeadModel.findOne({})).toMatchObject({
       name: XSS,
       sourceDetail: XSS,
@@ -347,8 +361,9 @@ describe('races', () => {
     expect(await LeadModel.countDocuments({})).toBe(900);
     expect(a.created + b.created).toBe(900);
     expect(a.failed + b.failed).toBe(0);
-    expect(a.created + a.merged).toBe(900);
-    expect(b.created + b.merged).toBe(900);
+    // whichever came second found every row already imported
+    expect(a.skipped + b.skipped).toBe(900);
+    expect(a.merged + b.merged).toBe(0);
   }, 120_000);
 });
 

@@ -61,6 +61,8 @@ export function toLead(doc: Row<LeadDoc>): Lead {
     mergedInto: id(doc.mergedInto),
     duplicateCount: doc.duplicateCount,
     createdBy: id(doc.createdBy),
+    metaLeadId: doc.metaLeadId ?? null,
+    customFields: { ...(doc.customFields ?? {}) },
     createdAt: (doc.createdAt ?? new Date(0)).toISOString(),
     updatedAt: (doc.updatedAt ?? new Date(0)).toISOString(),
   };
@@ -77,6 +79,7 @@ const TOUCH_TEXT_FIELDS = [
   'creativeName',
   'formId',
   'formName',
+  'platform',
   'utmSource',
   'utmMedium',
   'utmCampaign',
@@ -95,6 +98,7 @@ export function toTouch(t: TouchDoc): Touch {
     const v = t[key];
     if (typeof v === 'string') out[key] = v;
   }
+  if (typeof t.isOrganic === 'boolean') out.isOrganic = t.isOrganic;
   return out as unknown as Touch;
 }
 

@@ -12,6 +12,7 @@ import { clearLeadData, initLeadModels, nextPhone } from '../../test/lead-helper
 import { GET as formGET, PATCH as formPATCH, DELETE as formDELETE } from './lead-forms/[id]/route';
 import { GET as snippetsGET } from './lead-forms/[id]/snippets/route';
 import { GET as formsGET, POST as formsPOST } from './lead-forms/route';
+import { POST as matchPOST } from './lead-import-templates/match/route';
 import { GET as importGET } from './lead-imports/[id]/route';
 import { GET as importsGET, POST as importsPOST } from './lead-imports/route';
 import { GET as leadsGET, POST as leadsPOST } from './leads/route';
@@ -73,6 +74,27 @@ afterAll(async () => {
 beforeEach(async () => {
   await clearLeadData();
   setRateLimiter(new MemoryRateLimiter());
+});
+
+describe('import template match API', () => {
+  const call = async (role: Role | null, headers: unknown) =>
+    send(matchPOST, 'POST', {
+      token: role ? await tokenFor(role) : undefined,
+      body: { headers },
+    });
+
+  it('needs a signed-in user with lead:import', async () => {
+    expect((await call(null, ['name'])).status).toBe(401);
+    expect((await call('AGENT', ['name'])).status).toBe(403);
+  });
+
+  it('validates the body and returns null when nothing was saved', async () => {
+    expect((await call('ADMIN', 'name')).status).toBe(422);
+    expect((await call('ADMIN', [{ $ne: null }])).status).toBe(400);
+    const res = await call('ADMIN', ['name', 'phone']);
+    expect(res.status).toBe(200);
+    expect(res.json.data).toEqual({ template: null });
+  });
 });
 
 describe('lead form admin API', () => {
