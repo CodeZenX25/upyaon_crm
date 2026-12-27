@@ -1,8 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_PORT, DB_PORT, JWT_SECRET } from './e2e/support/accounts';
+import { API_PORT, DB_PORT, GRAPH_PORT, JWT_SECRET, META_APP_SECRET } from './e2e/support/accounts';
 
 const WEB_PORT = 3100;
 const reuse = !process.env.CI;
+
+const MONGODB_URI = `mongodb://127.0.0.1:${DB_PORT}/recrm?directConnection=true`;
+// Throwaway values; the "Meta" they talk to is e2e/support/fake-graph.mjs.
+const META_ENV = {
+  SECRETS_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString('base64'),
+  META_APP_SECRET,
+  META_WEBHOOK_VERIFY_TOKEN: 'e2e-only-verify-token',
+  META_GRAPH_API_VERSION: 'v99.0',
+  META_GRAPH_BASE_URL: `http://127.0.0.1:${GRAPH_PORT}`,
+};
 
 // Self-contained: starts an in-memory MongoDB replica set, the API and the web app.
 export default defineConfig({
@@ -30,7 +40,8 @@ export default defineConfig({
       reuseExistingServer: reuse,
       timeout: 180_000,
       env: {
-        MONGODB_URI: `mongodb://127.0.0.1:${DB_PORT}/recrm?directConnection=true`,
+        ...META_ENV,
+        MONGODB_URI,
         LOG_LEVEL: 'silent',
         NEXT_DIST_DIR: '.next-e2e',
         // Throwaway value for the e2e run only (the DB is in-memory). Not a real secret.
@@ -45,6 +56,24 @@ export default defineConfig({
         PUBLIC_API_URL: `http://localhost:${API_PORT}`,
         PUBLIC_FORM_RATE_LIMIT_LIMIT: '10000',
         PUBLIC_FORM_GLOBAL_LIMIT: '100000',
+      },
+    },
+    {
+      command: `node e2e/support/fake-graph.mjs ${GRAPH_PORT}`,
+      url: `http://127.0.0.1:${GRAPH_PORT}/_health`,
+      reuseExistingServer: reuse,
+    },
+    {
+      // The real worker: it imports the leads the webhook announces.
+      command: 'pnpm --filter @re-crm/worker exec tsx src/index.ts',
+      wait: { stdout: /outbox consumer started/ },
+      timeout: 60_000,
+      env: {
+        ...META_ENV,
+        MONGODB_URI,
+        LOG_LEVEL: 'info',
+        OUTBOX_POLL_INTERVAL_MS: '200',
+        META_MAINTENANCE_INTERVAL_MS: '500',
       },
     },
     {

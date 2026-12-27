@@ -15,4 +15,6 @@ export const AGENT = {
 
 export const API_PORT = 3101;
 export const DB_PORT = 27018;
+export const GRAPH_PORT = 3102;
+export const META_APP_SECRET = 'e2e-only-throwaway-app-secret';
 export const JWT_SECRET = 'e2e-only-throwaway-secret-0123456789-abcdefghij';
