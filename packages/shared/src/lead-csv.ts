@@ -277,6 +277,11 @@ export function validateLeadCsv(text: string, ctx: LeadCsvContext): LeadCsvResul
     if (err instanceof CsvParseError) return fatal({ reason: 'MALFORMED_CSV' });
     throw err;
   }
+  return validateLeadTable(table, ctx);
+}
+
+/** The same rules for rows that are already split into cells (e.g. the answers of a Meta form). */
+export function validateLeadTable(table: string[][], ctx: LeadCsvContext): LeadCsvResult {
   if (table.length === 0) return fatal({ reason: 'EMPTY_FILE' });
   const headerRow = ctx.headerRow ?? detectHeaderRow(table);
   const head = headerRow === null ? undefined : table[headerRow - 1];

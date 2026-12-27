@@ -1,12 +1,24 @@
 import { z } from 'zod';
 
 /** Domain events that flow through the internal event layer. Extend as features arrive. */
-export const DOMAIN_EVENT_TYPES = ['lead.created', 'lead.stageChanged', 'booking.created'] as const;
+export const DOMAIN_EVENT_TYPES = [
+  'lead.created',
+  'lead.stageChanged',
+  'booking.created',
+  'meta.leadgenReceived',
+  'integration.tokenAlert',
+] as const;
 export const DomainEventTypeSchema = z.enum(DOMAIN_EVENT_TYPES);
 export type DomainEventType = z.infer<typeof DomainEventTypeSchema>;
 
-/** External systems an outbox event can be delivered to. */
-export const OUTBOX_DESTINATIONS = ['meta_capi', 'whatsapp', 'email', 'internal'] as const;
+/** External systems an outbox event talks to. `meta_leadgen` = fetch the lead from the Graph API. */
+export const OUTBOX_DESTINATIONS = [
+  'meta_capi',
+  'meta_leadgen',
+  'whatsapp',
+  'email',
+  'internal',
+] as const;
 export const OutboxDestinationSchema = z.enum(OUTBOX_DESTINATIONS);
 export type OutboxDestination = z.infer<typeof OutboxDestinationSchema>;
 

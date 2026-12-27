@@ -15,3 +15,4 @@ export * from './lead';
 export * from './lead-capture';
 export * from './lead-import-columns';
 export * from './lead-csv';
+export * from './meta';

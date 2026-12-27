@@ -55,6 +55,12 @@ export const AUDIT_ACTIONS = [
   'leadform.updated',
   'leadform.deleted',
   'lead.imported',
+  'meta.connected',
+  'meta.disconnected',
+  'meta.form_updated',
+  'meta.jobs_retried',
+  'meta.reconcile_requested',
+  'meta.token_alert',
   'pipeline.updated',
   'assignment_rules.updated',
 ] as const;
