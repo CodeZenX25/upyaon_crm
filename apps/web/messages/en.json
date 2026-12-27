@@ -34,7 +34,8 @@
     "projects": "Projects",
     "leadForms": "Lead forms",
     "importLeads": "Import leads",
-    "leads": "Leads"
+    "leads": "Leads",
+    "metaLeads": "Meta lead ads"
   },
   "topbar": {
     "userMenu": "Account menu",
@@ -252,7 +253,11 @@
     "ORIGIN_NOT_ALLOWED": "This website is not allowed to use this form.",
     "FORM_PAUSED": "This form is not accepting submissions right now.",
     "CAPTCHA_FAILED": "The captcha check failed. Please try again.",
-    "CAPTCHA_UNAVAILABLE": "The captcha check is not available right now. Please try again later."
+    "CAPTCHA_UNAVAILABLE": "The captcha check is not available right now. Please try again later.",
+    "META_NOT_CONFIGURED": "Meta lead ads are not set up on the server yet.",
+    "META_TOKEN_REJECTED": "Meta did not accept this. Check the page ID, the app ID and the permissions of the token.",
+    "META_UNAVAILABLE": "Meta cannot be reached right now. Try again shortly.",
+    "SIGNATURE_INVALID": "The signature of this request is not valid."
   },
   "inventory": {
     "projects": {
@@ -851,6 +856,134 @@
       "sold": "Sold",
       "lost": "Lost",
       "nurture": "Nurture"
+    }
+  },
+  "meta": {
+    "title": "Meta lead ads",
+    "description": "Leads from Facebook and Instagram forms arrive here on their own. This page shows whether everything is working.",
+    "openForms": "Form questions",
+    "connect": "Connect a page",
+    "replaceToken": "Replace token",
+    "disconnect": "Disconnect",
+    "refresh": "Refresh",
+    "notConfigured": "Meta lead ads are not set up on the server yet. Missing settings: {names}. Follow the setup guide, then restart the server.",
+    "webhookUrl": "Webhook address (callback URL)",
+    "webhookHelp": "Enter this address in the webhook settings of your Meta app.",
+    "pages": "Connected pages",
+    "noPagesTitle": "No page is connected",
+    "noPagesBody": "Connect a Facebook page to start receiving its leads.",
+    "status": {
+      "active": "Connected",
+      "invalid": "Token not accepted"
+    },
+    "page": "Page {id}",
+    "tokenExpires": "Token expires",
+    "tokenNever": "No expiry date",
+    "tokenSoon": "Expires soon",
+    "tokenChecked": "Token last checked",
+    "webhook": "Webhook",
+    "subscribed": "Page is subscribed",
+    "notSubscribed": "Page is not subscribed. Leads arrive only with the daily check. Replace the token to try again.",
+    "invalidHelp": "Meta no longer accepts this token, so leads are not arriving. Replace it. Leads that failed meanwhile are then tried again.",
+    "activity": "Activity",
+    "lastEvent": "Last lead notification",
+    "noEvent": "None so far",
+    "eventStatus": {
+      "received": "Waiting to be imported",
+      "processed": "Imported",
+      "ignored": "Ignored (test lead)"
+    },
+    "origin": {
+      "webhook": "from the webhook",
+      "reconciliation": "found by the daily check"
+    },
+    "pending": "Waiting to be imported",
+    "failed": "Failed",
+    "reconcile": "Daily check",
+    "reconcileNow": "Check now",
+    "reconcileHelp": "Once a day the leads on Meta are compared with the CRM, and missing ones are imported.",
+    "notRun": "Not run yet",
+    "run": {
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "runResult": "{leads, plural, =0 {No leads} one {# lead} other {# leads}} checked on {forms, plural, one {# form} other {# forms}}. {missing, plural, =0 {None were missing.} one {# was missing and is being imported.} other {# were missing and are being imported.}}",
+    "jobs": {
+      "title": "Failed leads",
+      "body": "These leads could not be imported after several tries. Nothing is lost: fix the cause, then retry.",
+      "lead": "Meta lead ID",
+      "reason": "Reason",
+      "attempts": "Tries",
+      "at": "Failed",
+      "retry": "Retry",
+      "retryOne": "Retry lead {id}",
+      "retryAll": "Retry all",
+      "emptyTitle": "No failed leads",
+      "emptyBody": "Every lead that arrived was handled."
+    },
+    "jobError": {
+      "NO_CONNECTION": "The page is not connected",
+      "TOKEN_INVALID": "Meta did not accept the token",
+      "RATE_LIMITED": "Meta is limiting requests",
+      "GRAPH_REJECTED": "Meta refused the request (deleted lead or missing permission)",
+      "GRAPH_UNAVAILABLE": "Meta could not be reached",
+      "NOT_CONFIGURED": "Server settings are missing",
+      "NO_VALID_PHONE": "No valid phone number. Check which question is mapped to the phone",
+      "INVALID_RESPONSE": "Meta sent an unreadable answer",
+      "TIMEOUT": "It took too long",
+      "OTHER": "Unexpected problem"
+    },
+    "dialog": {
+      "title": "Connect a Facebook page",
+      "body": "The token is checked with Meta, stored encrypted, and never shown again.",
+      "pageId": "Page ID",
+      "appId": "App ID",
+      "token": "Access token",
+      "idError": "Enter the number only.",
+      "tokenError": "Paste the whole token, without spaces.",
+      "submit": "Connect"
+    },
+    "disconnectTitle": "Disconnect this page?",
+    "disconnectBody": "New leads of {name} will stop arriving and the stored token is erased. Leads already in the CRM stay.",
+    "toast": {
+      "connected": "Page connected.",
+      "connectedNoWebhook": "Page connected, but Meta did not accept the webhook subscription.",
+      "disconnected": "Page disconnected.",
+      "checking": "The check starts within a minute.",
+      "retried": "{count, plural, =0 {Nothing to retry.} one {# lead is being tried again.} other {# leads are being tried again.}}",
+      "formSaved": "Form saved. It applies to leads that arrive from now on."
+    },
+    "forms": {
+      "title": "Form questions",
+      "description": "Choose which lead field each question of a Meta form fills. A form appears here once the page is checked or its first lead arrives.",
+      "back": "Back to Meta lead ads",
+      "name": "Form",
+      "state": "Mapping",
+      "reviewed": "Confirmed",
+      "guessed": "Automatic guess",
+      "questions": "Questions",
+      "updated": "Updated",
+      "edit": "Edit",
+      "editOne": "Edit {name}",
+      "emptyTitle": "No forms yet",
+      "emptyBody": "Connect a page and run the daily check to load its forms.",
+      "dialogTitle": "Questions of {name}",
+      "dialogBody": "Questions you leave out are not lost. They are kept on the lead as extra information.",
+      "notMapped": "Not used",
+      "phoneRequired": "Choose the question that asks for the phone number.",
+      "twice": "This question is already used for another field.",
+      "kept": "Kept as extra information: {questions}",
+      "noQuestions": "The questions of this form are not known yet. They appear after its first lead arrives.",
+      "consent": "Consent",
+      "consentHelp": "Turn these on only if the text of the form itself asks people to agree. If the form has checkboxes, all of them must be ticked.",
+      "consentMarketing": "People agree to be contacted for marketing",
+      "consentWhatsapp": "People agree to WhatsApp messages"
+    },
+    "alert": {
+      "invalid": "Meta no longer accepts the access token of {name}. New Meta leads are not arriving.",
+      "soon": "The Meta access token of {name} expires on {date}. Replace it before then, or leads will stop arriving.",
+      "open": "Open Meta lead ads"
     }
   }
 }

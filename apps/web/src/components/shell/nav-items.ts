@@ -2,6 +2,7 @@ import {
   Building2,
   FileInput,
   LayoutDashboard,
+  Plug,
   Upload,
   UserRound,
   Users,
@@ -13,7 +14,8 @@ export interface NavItem {
   id: string;
   href: string;
   /** Key in the "nav" translation namespace. */
-  labelKey: 'dashboard' | 'leads' | 'projects' | 'leadForms' | 'importLeads' | 'users';
+  labelKey:
+    'dashboard' | 'leads' | 'projects' | 'leadForms' | 'importLeads' | 'metaLeads' | 'users';
   icon: LucideIcon;
   /** Hidden from people whose roles lack this permission. */
   permission?: Permission;
@@ -43,6 +45,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'importLeads',
     icon: Upload,
     permission: 'lead:import',
+  },
+  {
+    id: 'meta-leads',
+    href: '/integrations/meta',
+    labelKey: 'metaLeads',
+    icon: Plug,
+    permission: 'campaign:read',
   },
   { id: 'users', href: '/admin/users', labelKey: 'users', icon: Users, permission: 'user:read' },
 ];

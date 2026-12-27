@@ -5,7 +5,7 @@ import en from '../../messages/en.json';
 
 export const renderWithIntl = (ui: ReactElement) =>
   render(
-    <NextIntlClientProvider locale="en" messages={en}>
+    <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Dhaka">
       {ui}
     </NextIntlClientProvider>,
   );

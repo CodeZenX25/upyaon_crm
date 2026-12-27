@@ -11,12 +11,18 @@ import {
   LeadImportSummarySchema,
   LeadSchema,
   MatchImportTemplateResultSchema,
+  MetaConnectionSchema,
+  MetaFailedJobSchema,
+  MetaFormSchema,
+  MetaHealthSchema,
+  MetaRetryResultSchema,
   ProjectSchema,
   PublicUserSchema,
   UnitSchema,
   paginatedSchema,
   type AssignRolesBody,
   type ChangeUnitStatusBody,
+  type ConnectMetaPageBody,
   type CreateBlockBody,
   type CreateProjectBody,
   type CreateUnitBody,
@@ -30,6 +36,7 @@ import {
   type LoginBody,
   type ResetPasswordBody,
   type UpdateBlockBody,
+  type UpdateMetaFormBody,
   type UpdateProjectBody,
   type UpdateUnitBody,
   type UpdateUserBody,
@@ -45,6 +52,8 @@ export type LeadFormList = z.infer<typeof LeadFormListSchema>;
 const BlockListSchema = z.array(BlockSchema);
 const LeadListSchema = paginatedSchema(LeadSchema);
 const ActivityListSchema = paginatedSchema(ActivitySchema);
+const MetaFailedJobListSchema = paginatedSchema(MetaFailedJobSchema);
+const MetaFormListSchema = paginatedSchema(MetaFormSchema);
 export type ProjectList = z.infer<typeof ProjectListSchema>;
 export type UnitList = z.infer<typeof UnitListSchema>;
 
@@ -251,6 +260,45 @@ export function createApi(client: ApiClient) {
         query: { pageSize: 100 },
         schema: ActivityListSchema,
         signal,
+      }),
+    metaHealth: (signal?: AbortSignal) =>
+      client.request('/api/integrations/meta', { schema: MetaHealthSchema, signal }),
+    connectMetaPage: (body: ConnectMetaPageBody) =>
+      client.request('/api/integrations/meta/connections', {
+        method: 'POST',
+        body,
+        schema: MetaConnectionSchema,
+      }),
+    disconnectMetaPage: (id: string) =>
+      client.request(`/api/integrations/meta/connections/${id}`, { method: 'DELETE' }),
+    reconcileMetaPage: (id: string) =>
+      client.request(`/api/integrations/meta/connections/${id}/reconcile`, { method: 'POST' }),
+    listMetaFailedJobs: (
+      q: { page: number; pageSize: number; sort?: string },
+      signal?: AbortSignal,
+    ) =>
+      client.request('/api/integrations/meta/failed-jobs', {
+        query: { page: q.page, pageSize: q.pageSize, sort: q.sort },
+        schema: MetaFailedJobListSchema,
+        signal,
+      }),
+    /** One job, or all of them. */
+    retryMetaJobs: (id?: string) =>
+      client.request(`/api/integrations/meta/failed-jobs/${id ? `${id}/` : ''}retry`, {
+        method: 'POST',
+        schema: MetaRetryResultSchema,
+      }),
+    listMetaForms: (q: { page: number; pageSize: number; sort?: string }, signal?: AbortSignal) =>
+      client.request('/api/integrations/meta/forms', {
+        query: { page: q.page, pageSize: q.pageSize, sort: q.sort },
+        schema: MetaFormListSchema,
+        signal,
+      }),
+    updateMetaForm: (id: string, body: UpdateMetaFormBody) =>
+      client.request(`/api/integrations/meta/forms/${id}`, {
+        method: 'PUT',
+        body,
+        schema: MetaFormSchema,
       }),
     inventoryStats: (projectId?: string, signal?: AbortSignal) =>
       client.request('/api/inventory/stats', {

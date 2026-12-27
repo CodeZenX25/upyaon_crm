@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useAuth } from '../../auth/auth-provider';
 import { HealthCard } from '../../components/health-card';
+import { MetaTokenAlert } from '../../features/meta/token-alert';
 import { Badge } from '../../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 
@@ -19,6 +20,7 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
         <p className="text-muted-foreground">{t('welcome', { name: user.name })}</p>
       </div>
+      <MetaTokenAlert />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
