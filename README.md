@@ -94,6 +94,9 @@ The lead model, pipeline, de-duplication, assignment, activities and stage moves
 Lead capture (website forms with a public endpoint and generated snippets, manual sources, CSV import)
 is documented in [docs/lead-capture.md](docs/lead-capture.md).
 
+Leads of a given ad, ad set, campaign or form can go to a given agent, with notifications and reports:
+[docs/source-assignment.md](docs/source-assignment.md).
+
 ## Conventions
 
 - Conventional commits are enforced (commitlint). Lint-staged runs ESLint + Prettier on commit.

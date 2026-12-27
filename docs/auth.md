@@ -50,6 +50,7 @@ All responses use `{ success, data, error: { code, message, details } }`. Auth e
 | `POST /api/users/:id/deactivate` | `user:deactivate` | Sets `inactive`, revokes all sessions. Not yourself, not the last admin                    |
 | `POST /api/users/:id/reactivate` | `user:deactivate` | Back to `active` (or `invited` if no password was ever set)                                |
 | `PUT /api/users/:id/roles`       | `user:assignRole` | `{ roles: [...] }`. Cannot remove your own or the last admin role                          |
+| `PUT /api/users/:id/leave`       | `lead:assign`     | `{ until \| null }`. No automatic leads until then                                         |
 | `PUT /api/users/:id/team`        | `user:assignTeam` | `{ teamId \| null }`                                                                       |
 
 Error codes used by auth: `INVALID_CREDENTIALS` (401), `ACCOUNT_LOCKED` (429), `ACCOUNT_DISABLED` (403), `TOKEN_INVALID` / `TOKEN_EXPIRED` / `UNAUTHORIZED` (401), `REFRESH_TOKEN_INVALID` (401), `RESET_TOKEN_INVALID` (400), `PASSWORD_INCORRECT` (400), `UNTRUSTED_ORIGIN` (403), `LAST_ADMIN` (409), `FORBIDDEN` (403).

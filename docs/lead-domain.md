@@ -38,6 +38,8 @@ the primary so the unique index can guard it. `phoneKeys` repeats every number.
 | `leadfilters`        | `{ ownerId, nameKey }` **UNIQUE** (no two saved filters with one name)                                                          |
 | `pipelineconfigs`    | `{ key }` **UNIQUE** (one document, key `default`)                                                                              |
 | `assignmentconfigs`  | `{ key }` **UNIQUE** (one document)                                                                                             |
+| `assignmentrules`    | see [source-assignment.md](source-assignment.md)                                                                                |
+| `notifications`      | see [source-assignment.md](source-assignment.md)                                                                                |
 | `assignmentcounters` | `{ key }` **UNIQUE** (round-robin positions, bumped with `$inc`)                                                                |
 
 ## Phone normalization (`packages/shared/src/phone.ts`)
@@ -137,6 +139,9 @@ On create: an explicit `ownerId` (needs `lead:assign`), else an AGENT who enters
 choose (unless `autoAssign: false`). No eligible agent means the lead stays unassigned. Manual assign
 (`POST /leads/:id/assign`) and bulk assign (`POST /leads/bulk-assign`, up to 200, `ownerId` or `auto: true`,
 per-lead results) require an active AGENT or SALES_MANAGER; a team-scope manager may only assign inside their team.
+
+Leads whose ad, ad set, campaign or form has a source rule go to that rule's agent before any of the rules above are
+tried. See [source-assignment.md](source-assignment.md). People on leave are skipped by every automatic strategy.
 
 ## Activities
 
