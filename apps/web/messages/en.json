@@ -22,7 +22,8 @@
     "never": "Never",
     "yes": "Yes",
     "no": "No",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "search": "Search"
   },
   "nav": {
     "main": "Main navigation",
@@ -32,7 +33,8 @@
     "admin": "Administration",
     "projects": "Projects",
     "leadForms": "Lead forms",
-    "importLeads": "Import leads"
+    "importLeads": "Import leads",
+    "leads": "Leads"
   },
   "topbar": {
     "userMenu": "Account menu",
@@ -632,11 +634,12 @@
       "walk_in": "Walk-in",
       "referral": "Referral",
       "call": "Phone call",
-      "import": "Import"
+      "import": "Import",
+      "meta_lead_import": "Meta Lead Ads (import)"
     },
     "import": {
       "title": "Import leads from CSV",
-      "description": "Upload a spreadsheet saved as CSV. Duplicates are matched by phone number.",
+      "description": "Upload a Meta Leads Center export or any spreadsheet saved as CSV. Nothing needs editing first.",
       "steps": "Import steps",
       "stepLabel": "Step {n}: {name}",
       "stepName": {
@@ -646,14 +649,14 @@
         "preview": "Check",
         "done": "Done"
       },
-      "intro": "One lead per row, the first row holds the column names. You choose which column is which in the next step.",
+      "intro": "One lead per row. The row with the column names is found automatically.",
       "template": "Download template",
       "file": "CSV file",
-      "fileHint": "Up to 2 MB and 5,000 rows.",
+      "fileHint": "CSV or tab-separated, up to 8 MB and 5,000 rows.",
       "errors": {
-        "notCsv": "Please choose a .csv file.",
+        "notCsv": "Please choose a .csv, .tsv or .txt file.",
         "empty": "The file is empty.",
-        "tooLarge": "The file is larger than 2 MB.",
+        "tooLarge": "The file is larger than 8 MB.",
         "noRows": "The file has a header but no rows.",
         "malformed": "The file is not a valid CSV (check the quotes)."
       },
@@ -663,7 +666,9 @@
         "TOO_MANY_ROWS": "The file has too many rows. Split it into smaller files.",
         "NO_ROWS": "The file has a header but no rows.",
         "COLUMN_NOT_FOUND": "These columns were not found in the file: {columns}.",
-        "DUPLICATE_COLUMNS": "These column names appear more than once: {columns}."
+        "DUPLICATE_COLUMNS": "These column names appear more than once: {columns}.",
+        "NO_HEADER": "No header row was found. Choose the row with the column names.",
+        "TOO_MANY_COLUMNS": "The file has too many columns."
       },
       "mappingTitle": "Match the columns",
       "mappingIntro": "File: {name}, {count, plural, one {# row} other {# rows}}. Name and phone are required.",
@@ -680,7 +685,21 @@
         "purpose": "Purpose",
         "timeline": "Timeline",
         "paymentMode": "Payment mode",
-        "tags": "Tags (separated by ;)"
+        "tags": "Tags (separated by ;)",
+        "notes": "Notes",
+        "status": "Status",
+        "createdTime": "Created date",
+        "metaLeadId": "Meta lead ID",
+        "campaignId": "Campaign ID",
+        "campaignName": "Campaign name",
+        "adsetId": "Ad set ID",
+        "adsetName": "Ad set name",
+        "adId": "Ad ID",
+        "adName": "Ad name",
+        "formId": "Form ID",
+        "formName": "Form name",
+        "platform": "Platform",
+        "isOrganic": "Organic"
       },
       "notMapped": "Not in the file",
       "sample": "First rows of the file",
@@ -692,11 +711,9 @@
       "duplicatesMerge": "Add the new details to the existing lead",
       "duplicatesSkip": "Skip the row",
       "consentTitle": "Consent",
-      "consentHint": "Leave both unticked unless these people agreed to be contacted. No consent is assumed.",
-      "consentMarketing": "They agreed to marketing contact",
-      "consentWhatsapp": "They agreed to WhatsApp messages",
+      "consentHint": "Tick only if these people agreed to be contacted. No consent is assumed.",
+      "consentWhatsapp": "They also agreed to WhatsApp messages",
       "consentSource": "Where was consent given?",
-      "consentSourcePlaceholder": "for example event sign-up sheet",
       "autoAssign": "Assign the new leads to agents automatically",
       "check": "Check the file",
       "checking": "Checking…",
@@ -709,11 +726,11 @@
       "another": "Import another file",
       "total": "Rows",
       "created": "New leads",
-      "merged": "Merged",
+      "merged": "Duplicates",
       "skippedRows": "Skipped",
       "invalid": "With problems",
       "noErrors": "No problems found.",
-      "errorsTitle": "Problems",
+      "errorsTitle": "Problems and skipped rows",
       "row": "Row",
       "column": "Column",
       "problem": "Problem",
@@ -726,10 +743,43 @@
         "INVALID_VALUE": "This value is not one of the allowed choices.",
         "TOO_LONG": "This is too long.",
         "BUDGET_ORDER": "The minimum budget is higher than the maximum.",
-        "TOO_MANY": "Too many values."
+        "TOO_MANY": "Too many values.",
+        "INVALID_DATE": "This date cannot be read.",
+        "TEST_LEAD": "A Meta test lead.",
+        "ALREADY_IMPORTED": "Already imported.",
+        "REPEATED_ROW": "Repeated in this file.",
+        "DUPLICATE_SKIPPED": "This phone number already exists."
       },
       "truncated": "Showing {shown} of {max} problems. Download the report for the full list.",
-      "showingFirst": "Showing the first {shown} of {total} problems."
+      "showingFirst": "Showing the first {shown} of {total} problems.",
+      "enriched": "Enriched",
+      "invalidPhone": "Invalid phone",
+      "warnings": "Kept as extra info",
+      "result": "Result",
+      "wholeRow": "Whole row",
+      "severity": {
+        "error": "Not imported",
+        "warning": "Imported",
+        "skipped": "Skipped"
+      },
+      "headerRow": "Header is on row",
+      "chooseRow": "Choose a row",
+      "rowOption": "Row {n}: {cells}",
+      "noHeader": "We could not find the row with the column names. Choose it below.",
+      "metaDetected": "Recognised as a Meta Lead Ads export. Ad and campaign details will be kept.",
+      "savedFound": "You have imported these columns before.",
+      "useSaved": "Use saved settings and check",
+      "adColumns": "Ad and campaign columns",
+      "kept": "Kept as extra information: {columns}",
+      "statusTitle": "Status values",
+      "statusHint": "Choose a stage for each value. Values left unmapped start as New and are added as a tag.",
+      "statusUnmapped": "Not mapped (New + tag)",
+      "consentConfirm": "I confirm these people agreed to be contacted",
+      "consentSources": {
+        "meta_lead_form": "Meta lead form",
+        "manual_import": "Manual import"
+      },
+      "viewLeads": "View leads"
     },
     "assignment": {
       "legend": "Who gets these leads",
@@ -744,6 +794,63 @@
       "inactive": "Inactive or unknown person",
       "pickOne": "Choose at least one person.",
       "adminOnly": "Only an administrator can change who gets these leads. The current setting is kept."
+    }
+  },
+  "leads": {
+    "title": "Leads",
+    "description": "Search by name, phone or email.",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "source": "Source",
+    "sourceDetail": "Source detail",
+    "stageLabel": "Stage",
+    "created": "Created",
+    "search": "Search leads",
+    "empty": "No leads yet",
+    "noMatch": "No leads match",
+    "backToList": "Back to leads",
+    "details": "Lead details",
+    "tags": "Tags",
+    "location": "Preferred location",
+    "budget": "Maximum budget",
+    "flatSize": "Flat size",
+    "consent": "Consent",
+    "consentMarketing": "Marketing",
+    "noConsent": "None recorded",
+    "consentSource": "Consent source",
+    "metaLeadId": "Meta lead ID",
+    "firstTouch": "First attribution",
+    "lastTouch": "Latest attribution",
+    "extra": "Extra information",
+    "activity": "Activity",
+    "touch": {
+      "at": "Time",
+      "campaignName": "Campaign",
+      "campaignId": "Campaign ID",
+      "adsetName": "Ad set",
+      "adsetId": "Ad set ID",
+      "adName": "Ad",
+      "adId": "Ad ID",
+      "formName": "Form",
+      "formId": "Form ID",
+      "platform": "Platform",
+      "utmSource": "UTM source",
+      "utmMedium": "UTM medium",
+      "utmCampaign": "UTM campaign",
+      "landingPage": "Landing page"
+    },
+    "stage": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "site_visit_scheduled": "Site visit scheduled",
+      "site_visit_done": "Site visit done",
+      "negotiation": "Negotiation",
+      "booking": "Booking",
+      "sold": "Sold",
+      "lost": "Lost",
+      "nurture": "Nurture"
     }
   }
 }

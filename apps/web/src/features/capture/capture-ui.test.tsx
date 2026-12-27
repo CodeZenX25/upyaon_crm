@@ -330,10 +330,13 @@ describe('ImportLeadsPage', () => {
     totalRows: 3,
     created: 1,
     merged: 1,
+    enriched: 0,
     skipped: 0,
     invalid: 1,
+    invalidPhone: 1,
+    warnings: 0,
     failed: 0,
-    errors: [{ row: 4, column: 'phone', code: 'INVALID_PHONE', value: XSS }],
+    errors: [{ row: 4, column: 'phone', code: 'INVALID_PHONE', value: XSS, severity: 'error' }],
     errorsTruncated: false,
     status: 'dry_run',
     createdAt: null,
@@ -351,6 +354,95 @@ describe('ImportLeadsPage', () => {
 
   beforeEach(() => download.mockClear());
 
+  const withApi = (importLeads: unknown, template: unknown = null) => {
+    const matchImportTemplate = vi.fn().mockResolvedValue({ template });
+    setAuth(['lead:import', 'lead:read'], { importLeads, matchImportTemplate });
+    return matchImportTemplate;
+  };
+
+  it('finds a header below a title row, lets it be changed, and maps statuses', async () => {
+    const importLeads = vi.fn().mockResolvedValue(summary({ errors: [] }));
+    withApi(importLeads);
+    renderWithIntl(<ImportLeadsPage />);
+    await pick(
+      'list.csv',
+      'Lead list,,\nনাম,মোবাইল নম্বর,স্ট্যাটাস\nরহিম,01812100001,সাইট ভিজিট\nকরিম,01812100002,অজানা',
+    );
+    const header = (await screen.findByLabelText('Header is on row')) as HTMLSelectElement;
+    expect(header.value).toBe('2');
+    await userEvent.selectOptions(header, '1');
+    expect(screen.getByRole('button', { name: 'Next' }).hasAttribute('disabled')).toBe(true);
+    await userEvent.selectOptions(header, '2');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const visit = (await screen.findByLabelText('সাইট ভিজিট')) as HTMLSelectElement;
+    expect(visit.value).not.toBe('');
+    await userEvent.selectOptions(screen.getByLabelText('অজানা'), 'contacted');
+    await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
+    await screen.findByText('What will happen');
+    expect(importLeads.mock.calls[0]?.[0]).toMatchObject({
+      headerRow: 2,
+      statusMap: [
+        { value: 'সাইট ভিজিট', stage: visit.value },
+        { value: 'অজানা', stage: 'contacted' },
+      ],
+    });
+  });
+
+  it('recognises a UTF-16 tab-separated Meta export', async () => {
+    const importLeads = vi.fn().mockResolvedValue(summary({ errors: [] }));
+    withApi(importLeads);
+    renderWithIntl(<ImportLeadsPage />);
+    const text =
+      'id\tcreated_time\tad_id\tadset_id\tcampaign_id\tform_id\tfull_name\tphone_number\tfavourite_floor?\n' +
+      'l:1\t2026-12-13T01:15:00-08:00\tag:2\tas:3\tc:4\tf:5\tPerson\tp:+8801731000137\t50';
+    const bytes = new Uint8Array(2 + text.length * 2);
+    bytes.set([0xff, 0xfe]);
+    for (let i = 0; i < text.length; i++) {
+      bytes[2 + i * 2] = text.charCodeAt(i) & 0xff;
+      bytes[3 + i * 2] = text.charCodeAt(i) >> 8;
+    }
+    await userEvent.upload(
+      screen.getByLabelText('CSV file'),
+      new File([bytes], 'export.csv', { type: 'text/csv' }),
+    );
+    expect(await screen.findByText(/Recognised as a Meta Lead Ads export/)).toBeTruthy();
+    expect(screen.getByTestId('kept-columns').textContent).toContain('favourite_floor?');
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(((await screen.findByLabelText(/^Source/)) as HTMLSelectElement).value).toBe(
+      'meta_lead_import',
+    );
+  });
+
+  it('reuses saved settings in one click and still asks for consent', async () => {
+    const importLeads = vi.fn().mockResolvedValue(summary({ errors: [] }));
+    const match = withApi(importLeads, {
+      mapping: { name: 'full name', phone: 'mobile' },
+      statusMap: [],
+      source: 'partner',
+      duplicates: 'skip',
+      consentSource: 'manual_import',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    renderWithIntl(<ImportLeadsPage />);
+    await pick('leads.csv');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Use saved settings and check' }),
+    );
+    await screen.findByText('What will happen');
+    expect(match).toHaveBeenCalledWith(['Full Name', 'Mobile', 'Mail']);
+    expect(importLeads.mock.calls[0]?.[0]).toMatchObject({
+      source: 'partner',
+      duplicates: 'skip',
+      mapping: { name: 'Full Name', phone: 'Mobile' },
+      consent: { marketing: false },
+    });
+    await userEvent.click(screen.getByLabelText('I confirm these people agreed to be contacted'));
+    await userEvent.click(screen.getByRole('button', { name: /Import 2 leads/ }));
+    await screen.findByText(/Import finished/);
+    expect(importLeads.mock.calls[1]?.[0].consent.marketing).toBe(true);
+    expect(screen.getByRole('link', { name: 'View leads' })).toBeTruthy();
+  });
+
   it('walks through mapping, options, the dry run and the import', async () => {
     const importLeads = vi
       .fn()
@@ -358,7 +450,7 @@ describe('ImportLeadsPage', () => {
       .mockResolvedValueOnce(
         summary({ dryRun: false, batchId: 'b1', status: 'completed', created: 1, merged: 1 }),
       );
-    setAuth(['lead:import'], { importLeads });
+    withApi(importLeads);
     renderWithIntl(<ImportLeadsPage />);
     await pick('leads.csv');
 
@@ -373,7 +465,8 @@ describe('ImportLeadsPage', () => {
     // consent is never assumed
     expect(await screen.findByText('Consent')).toBeTruthy();
     expect(
-      (screen.getByLabelText('They agreed to marketing contact') as HTMLInputElement).checked,
+      (screen.getByLabelText('I confirm these people agreed to be contacted') as HTMLInputElement)
+        .checked,
     ).toBe(false);
     await userEvent.selectOptions(
       screen.getByLabelText('If a phone number already exists'),
@@ -389,9 +482,10 @@ describe('ImportLeadsPage', () => {
       duplicates: 'skip',
       source: 'import',
       autoAssign: true,
+      headerRow: 1,
       mapping: expect.objectContaining({ name: 'Full Name', phone: 'Mobile', email: 'Mail' }),
     });
-    expect(first.consent).toBeUndefined();
+    expect(first.consent).toEqual({ marketing: false, whatsapp: false, source: 'manual_import' });
     const sum = within(screen.getByTestId('import-summary'));
     expect(sum.getByText('Rows').nextSibling?.textContent).toBe('3');
     // an XSS value in the error table is text, not markup
@@ -411,25 +505,32 @@ describe('ImportLeadsPage', () => {
 
   it('sends consent only when ticked', async () => {
     const importLeads = vi.fn().mockResolvedValue(summary({ errors: [], invalid: 0 }));
-    setAuth(['lead:import'], { importLeads });
+    withApi(importLeads);
     renderWithIntl(<ImportLeadsPage />);
     await pick('leads.csv');
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
-    await userEvent.click(await screen.findByLabelText('They agreed to marketing contact'));
-    await userEvent.type(screen.getByLabelText('Where was consent given?'), 'event sheet');
+    await userEvent.click(
+      await screen.findByLabelText('I confirm these people agreed to be contacted'),
+    );
+    await userEvent.selectOptions(
+      screen.getByLabelText('Where was consent given?'),
+      'meta_lead_form',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Check the file' }));
     await screen.findByText('What will happen');
     expect(importLeads.mock.calls[0]?.[0].consent).toEqual({
       marketing: true,
       whatsapp: false,
-      source: 'event sheet',
+      source: 'meta_lead_form',
     });
   });
 
   it('will not continue until name and phone are mapped', async () => {
-    setAuth(['lead:import'], { importLeads: vi.fn() });
+    withApi(vi.fn());
     renderWithIntl(<ImportLeadsPage />);
     await pick('x.csv', 'A,B\n1,2');
+    expect(await screen.findByText(/could not find the row with the column names/)).toBeTruthy();
+    await userEvent.selectOptions(screen.getByLabelText('Header is on row'), '1');
     expect((await screen.findByRole('button', { name: 'Next' })).hasAttribute('disabled')).toBe(
       true,
     );
@@ -441,10 +542,10 @@ describe('ImportLeadsPage', () => {
 
   it('rejects non-CSV, empty and header-only files without calling the API', async () => {
     const importLeads = vi.fn();
-    setAuth(['lead:import'], { importLeads });
+    withApi(importLeads);
     renderWithIntl(<ImportLeadsPage />);
-    await pick('notes.txt', 'x', 'text/plain');
-    expect(await screen.findByText('Please choose a .csv file.')).toBeTruthy();
+    await pick('photo.png', 'x', 'image/png');
+    expect(await screen.findByText('Please choose a .csv, .tsv or .txt file.')).toBeTruthy();
     await pick('empty.csv', '');
     expect(await screen.findByText('The file is empty.')).toBeTruthy();
     await pick('head.csv', 'Name,Phone');
@@ -460,7 +561,7 @@ describe('ImportLeadsPage', () => {
         reason: 'TOO_MANY_ROWS',
       }),
     );
-    setAuth(['lead:import'], { importLeads });
+    withApi(importLeads);
     renderWithIntl(<ImportLeadsPage />);
     await pick('leads.csv');
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
@@ -475,7 +576,7 @@ describe('ImportLeadsPage', () => {
     const importLeads = vi
       .fn()
       .mockResolvedValue(summary({ created: 0, merged: 0, invalid: 3, errors: [] }));
-    setAuth(['lead:import'], { importLeads });
+    withApi(importLeads);
     renderWithIntl(<ImportLeadsPage />);
     await pick('leads.csv');
     await userEvent.click(await screen.findByRole('button', { name: 'Next' }));

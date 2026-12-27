@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import {
+  ActivitySchema,
   AuthSessionSchema,
   BlockSchema,
   FormSnippetsSchema,
   ImportResultSchema,
   InventoryStatsSchema,
+  LeadDetailSchema,
   LeadFormSchema,
   LeadImportSummarySchema,
+  LeadSchema,
+  MatchImportTemplateResultSchema,
   ProjectSchema,
   PublicUserSchema,
   UnitSchema,
@@ -39,6 +43,8 @@ const UnitListSchema = paginatedSchema(UnitSchema);
 const LeadFormListSchema = paginatedSchema(LeadFormSchema);
 export type LeadFormList = z.infer<typeof LeadFormListSchema>;
 const BlockListSchema = z.array(BlockSchema);
+const LeadListSchema = paginatedSchema(LeadSchema);
+const ActivityListSchema = paginatedSchema(ActivitySchema);
 export type ProjectList = z.infer<typeof ProjectListSchema>;
 export type UnitList = z.infer<typeof UnitListSchema>;
 
@@ -217,6 +223,34 @@ export function createApi(client: ApiClient) {
         method: 'POST',
         body,
         schema: LeadImportSummarySchema,
+      }),
+    matchImportTemplate: (headers: string[]) =>
+      client.request('/api/lead-import-templates/match', {
+        method: 'POST',
+        body: { headers },
+        schema: MatchImportTemplateResultSchema,
+      }),
+    listLeads: (
+      q: { page: number; pageSize: number; sort?: string; search?: string },
+      signal?: AbortSignal,
+    ) =>
+      client.request('/api/leads', {
+        query: {
+          page: q.page,
+          pageSize: q.pageSize,
+          sort: q.sort,
+          search: q.search || undefined,
+        },
+        schema: LeadListSchema,
+        signal,
+      }),
+    getLead: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/leads/${id}`, { schema: LeadDetailSchema, signal }),
+    listLeadActivities: (id: string, signal?: AbortSignal) =>
+      client.request(`/api/leads/${id}/activities`, {
+        query: { pageSize: 100 },
+        schema: ActivityListSchema,
+        signal,
       }),
     inventoryStats: (projectId?: string, signal?: AbortSignal) =>
       client.request('/api/inventory/stats', {
