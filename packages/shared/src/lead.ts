@@ -96,7 +96,8 @@ const TagSchema = z
   .toLowerCase()
   .min(1)
   .max(30)
-  .regex(/^[\p{L}\p{N}][\p{L}\p{N}_ -]*$/u, 'only letters, numbers, spaces, - and _');
+  // \p{M}: Bangla vowel signs are combining marks, not letters.
+  .regex(/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_ -]*$/u, 'only letters, numbers, spaces, - and _');
 
 const unique = <T>(arr: T[]): T[] => [...new Set(arr)];
 
@@ -178,6 +179,8 @@ export const TouchInputSchema = z.object({
   creativeName: trimmed(200).optional(),
   formId: trimmed(100).optional(),
   formName: trimmed(200).optional(),
+  platform: trimmed(50).optional(),
+  isOrganic: z.boolean().optional(),
   utmSource: trimmed(200).optional(),
   utmMedium: trimmed(200).optional(),
   utmCampaign: trimmed(200).optional(),
@@ -596,6 +599,9 @@ export const LeadSchema = z.object({
   mergedInto: z.string().nullable(),
   duplicateCount: z.number(),
   createdBy: z.string().nullable(),
+  metaLeadId: z.string().nullable(),
+  /** Extra columns of an imported file, by header. */
+  customFields: z.record(z.string(), z.string()),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

@@ -29,9 +29,16 @@ describe('validateLeadCsv', () => {
     );
     expect(r.fatal).toBeNull();
     expect(r.totalRows).toBe(4);
-    expect(r.rows).toHaveLength(1);
+    // a bad name or phone rejects the row; a bad email or budget only loses that field
+    expect(r.rows.map((x) => x.row)).toEqual([2, 5]);
     expect(r.rows[0]).toMatchObject({ row: 2, budgetMax: 9000000, tags: ['vip', 'hot'] });
-    expect(r.invalidRows).toBe(3);
+    expect(r.rows[1]).toMatchObject({
+      emails: [],
+      budgetMax: null,
+      customFields: { Email: 'bad-email', Budget: 'abc' },
+    });
+    expect(r.invalidRows).toBe(2);
+    expect(r.warningRows).toBe(1);
     expect(r.errors.map((e) => [e.row, e.column, e.code])).toEqual([
       [3, 'name', 'REQUIRED'],
       [4, 'phone', 'INVALID_PHONE'],
@@ -39,10 +46,9 @@ describe('validateLeadCsv', () => {
       [5, 'budgetMax', 'INVALID_NUMBER'],
     ]);
   });
-  it('marks in-file duplicates (by any phone) instead of failing them', () => {
-    const r = run('Name,Phone\nA,01712845679\nB,+8801712845679\nC,01812845672');
-    expect(r.rows.map((x) => x.duplicateOfRow)).toEqual([null, 2, null]);
-    expect(r.duplicateRowsInFile).toBe(1);
+  it('keeps in-file duplicates as valid rows (the importer decides what they do)', () => {
+    const r = run('Name,Phone\nA,01712845679\nB,+8801712845679');
+    expect(r.rows.map((x) => x.phones[0]?.e164)).toEqual(['+8801712845679', '+8801712845679']);
   });
   it('reports file-level problems', () => {
     expect(run('').fatal).toEqual({ reason: 'EMPTY_FILE' });
@@ -60,7 +66,7 @@ describe('validateLeadCsv', () => {
     expect(r.rows).toHaveLength(1);
   });
   it('caps reported errors but counts every invalid row', () => {
-    const lines = ['Name,Phone', ...Array.from({ length: 2500 }, () => ',')];
+    const lines = ['Name,Phone', ...Array.from({ length: 2500 }, () => ',x')];
     const r = run(lines.join('\n'), 5000);
     expect(r.invalidRows).toBe(2500);
     expect(r.errors.length).toBe(2000);
@@ -70,7 +76,7 @@ describe('validateLeadCsv', () => {
     const r = run('Name,Phone\nA,=1+1\nB,@evil');
     const csv = leadImportErrorsToCsv(r.errors);
     expect(csv).toContain(`"'=1+1"`);
-    expect(csv.split('\r\n')[0]).toBe('"row","column","code","value"');
+    expect(csv.split('\r\n')[0]).toBe('"row","column","result","code","value"');
   });
   it('template validates cleanly with the guessed mapping', () => {
     const headers =

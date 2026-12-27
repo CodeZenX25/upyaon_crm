@@ -30,6 +30,8 @@ export const LEAD_SOURCES = [
   'referral',
   'call',
   'import',
+  /** A Meta Leads Center export uploaded as a file (the webhook source is meta_lead_ad). */
+  'meta_lead_import',
 ] as const;
 export const LeadSourceSchema = z.enum(LEAD_SOURCES);
 export type LeadSource = z.infer<typeof LeadSourceSchema>;

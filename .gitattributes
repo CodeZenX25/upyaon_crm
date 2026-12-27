@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Import fixtures must keep their exact bytes (UTF-16, BOM, CRLF).
+packages/shared/fixtures/* binary
