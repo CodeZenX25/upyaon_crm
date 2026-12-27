@@ -570,6 +570,28 @@ describe('reconciliation', () => {
     expect(await WebhookEventModel.countDocuments({ leadgenId: lead.id })).toBe(1);
   });
 
+  it('a check asked for while one is running is not lost', async () => {
+    const c = await connect();
+    await runDueReconciliations(new Date());
+    await requestReconcile(admin.actor, c.id, meta);
+    const real = graph.fetch;
+    const late = fakeLead({ created_time: new Date().toISOString() });
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof real>) => {
+      const res = await real(...args);
+      if (String(args[0]).includes(`${FORM_ID}/leads`)) {
+        // The lists were read already: this lead can only be found by the next run.
+        vi.stubGlobal('fetch', real);
+        graph.add(late);
+        await requestReconcile(admin.actor, c.id, meta);
+      }
+      return res;
+    });
+    await runDueReconciliations(new Date());
+    expect(await WebhookEventModel.countDocuments({ leadgenId: late.id })).toBe(0);
+    expect(await runDueReconciliations(new Date())).toBe(1);
+    expect(await WebhookEventModel.countDocuments({ leadgenId: late.id })).toBe(1);
+  });
+
   it('a failed run is recorded and tried again within the hour; workers do not overlap', async () => {
     const c = await connect();
     await MetaConnectionModel.updateOne({ _id: c.id }, { $set: { nextReconcileAt: NOW } });

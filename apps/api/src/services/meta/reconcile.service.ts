@@ -65,6 +65,16 @@ export async function reconcileConnection(c: ConnectionRow, now = new Date()): P
     status: 'running',
     startedAt: now,
   });
+  // Only move the schedule while it still holds our own claim: a "check now" or a new token that
+  // arrives during this run sets another date, and must lead to another run.
+  let claim = c.nextReconcileAt;
+  const reschedule = async (at: Date) => {
+    const res = await MetaConnectionModel.updateOne(
+      { _id: c._id, nextReconcileAt: claim },
+      { $set: { nextReconcileAt: at } },
+    );
+    if (res.matchedCount > 0) claim = at;
+  };
   const counts = { formsChecked: 0, leadsChecked: 0, missing: 0 };
   let errorCode: string | null = null;
   try {
@@ -85,10 +95,7 @@ export async function reconcileConnection(c: ConnectionRow, now = new Date()): P
         }
         counts.formsChecked += 1;
         // Still busy: keep other workers away from this page for another hour.
-        await MetaConnectionModel.updateOne(
-          { _id: c._id },
-          { $set: { nextReconcileAt: new Date(Date.now() + HOUR) } },
-        );
+        await reschedule(new Date(Date.now() + HOUR));
       }
     }
   } catch (err) {
@@ -111,12 +118,9 @@ export async function reconcileConnection(c: ConnectionRow, now = new Date()): P
     },
   );
   const next = now.getTime() + (errorCode ? 1 : config.META_RECONCILE_INTERVAL_HOURS) * HOUR;
-  await MetaConnectionModel.updateOne(
-    { _id: c._id },
-    {
-      $set: { nextReconcileAt: new Date(next), ...(errorCode ? {} : { lastReconciledAt: now }) },
-    },
-  );
+  if (!errorCode)
+    await MetaConnectionModel.updateOne({ _id: c._id }, { $set: { lastReconciledAt: now } });
+  await reschedule(new Date(next));
   logger.info({ pageId: c.pageId, ...counts, errorCode }, 'reconciliation finished');
 }
 
