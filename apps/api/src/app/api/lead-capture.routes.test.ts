@@ -111,6 +111,36 @@ describe('lead form admin API', () => {
     expect((await send(formGET as Handler, 'GET', { token, id })).status).toBe(404);
   });
 
+  it('a partial update changes only what was sent (pausing must not reset the settings)', async () => {
+    const token = await tokenFor('ADMIN');
+    const agent = await makeUser({ roles: ['AGENT'] });
+    const settings = {
+      fields: [
+        { key: 'name', label: 'Your name', required: true },
+        { key: 'phone', label: 'Mobile', required: true },
+        { key: 'email', label: 'Email', required: false },
+      ],
+      consentWhatsapp: true,
+      thankYouMessage: 'Dhonnobad',
+      thankYouUrl: 'https://www.example.com/thanks',
+      assignment: { strategy: 'round_robin', agentIds: [String(agent._id)] },
+      captchaRequired: true,
+    };
+    const created = await send(formsPOST as Handler, 'POST', { token, body: formBody(settings) });
+    const id = created.json.data.id as string;
+
+    const patched = await send(formPATCH as Handler, 'PATCH', {
+      token,
+      id,
+      body: { status: 'paused' },
+    });
+    expect(patched.status).toBe(200);
+    expect(patched.json.data).toMatchObject({ ...settings, status: 'paused' });
+
+    const empty = await send(formPATCH as Handler, 'PATCH', { token, id, body: {} });
+    expect(empty.status).toBe(422);
+  });
+
   it('validates the body and operator injection', async () => {
     const token = await tokenFor('ADMIN');
     const bad = await send(formsPOST as Handler, 'POST', {

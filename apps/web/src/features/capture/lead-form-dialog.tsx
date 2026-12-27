@@ -20,7 +20,14 @@ import {
 import { Input } from '../../components/ui/input';
 import { Select } from '../../components/ui/select';
 import { useErrorMessage } from '../../lib/use-error-message';
-import { defaultValues, leadFormResolver, toBody, type LeadFormValues } from './lead-form-values';
+import { AssignmentFields } from './assignment-fields';
+import {
+  defaultValues,
+  leadFormResolver,
+  toBody,
+  toUpdateBody,
+  type LeadFormValues,
+} from './lead-form-values';
 
 const TEXTAREA =
   'min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm aria-[invalid=true]:border-destructive';
@@ -73,14 +80,16 @@ export function LeadFormDialog({
     }),
   });
   const fields = useWatch({ control, name: 'fields' });
+  const assignStrategy = useWatch({ control, name: 'assignStrategy' });
   const errorOf = (key: string) =>
     (errors as Record<string, { message?: string } | undefined>)[key]?.message;
 
   async function onSubmit(values: LeadFormValues) {
     setServerError(null);
     try {
-      const body = toBody(values);
-      const saved = form ? await api.updateLeadForm(form.id, body) : await api.createLeadForm(body);
+      const saved = form
+        ? await api.updateLeadForm(form.id, toUpdateBody(values, form))
+        : await api.createLeadForm(toBody(values));
       toast.success(editing ? t('toast.updated') : t('toast.created'));
       onSaved(saved);
       onOpenChange(false);
@@ -225,6 +234,13 @@ export function LeadFormDialog({
               />
             )}
           </Field>
+
+          <AssignmentFields
+            register={register}
+            control={control}
+            strategy={assignStrategy}
+            error={errorOf('agentIds')}
+          />
 
           <div className="flex flex-col gap-1">
             <label className="flex items-center gap-2 text-sm">

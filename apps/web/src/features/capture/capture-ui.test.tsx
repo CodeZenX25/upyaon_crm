@@ -203,6 +203,60 @@ describe('LeadFormDialog', () => {
     );
   });
 
+  it('saving an edit leaves the assignment rule alone for people who cannot list users', async () => {
+    const updateLeadForm = vi.fn().mockResolvedValue(form());
+    setAuth(['campaign:manage'], { updateLeadForm });
+    const existing = form({
+      assignment: { strategy: 'round_robin', agentIds: ['64b000000000000000000009'] },
+    });
+    renderWithIntl(
+      <LeadFormDialog open onOpenChange={vi.fn()} form={existing} onSaved={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateLeadForm).toHaveBeenCalled());
+    expect(updateLeadForm.mock.calls[0]?.[1]).not.toHaveProperty('assignment');
+  });
+
+  it('lets an admin give a form its own assignment rule, and requires at least one person', async () => {
+    const updateLeadForm = vi.fn().mockResolvedValue(form());
+    const listUsers = vi.fn().mockImplementation(({ role }: { role: string }) =>
+      Promise.resolve({
+        items: role === 'AGENT' ? [{ id: '64b000000000000000000009', name: 'Agent Ali' }] : [],
+      }),
+    );
+    setAuth(['campaign:manage', 'user:read'], { updateLeadForm, listUsers });
+    renderWithIntl(<LeadFormDialog open onOpenChange={vi.fn()} form={form()} onSaved={vi.fn()} />);
+    await userEvent.selectOptions(screen.getByLabelText('Assignment rule'), 'by_load');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Choose at least one person.')).toBeTruthy();
+    expect(updateLeadForm).not.toHaveBeenCalled();
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Agent Ali' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateLeadForm).toHaveBeenCalled());
+    expect(updateLeadForm.mock.calls[0]?.[1]).toMatchObject({
+      assignment: { strategy: 'by_load', agentIds: ['64b000000000000000000009'] },
+    });
+  });
+
+  it('shows a saved agent who is no longer active so they can be removed', async () => {
+    const updateLeadForm = vi.fn().mockResolvedValue(form());
+    const listUsers = vi.fn().mockResolvedValue({ items: [] });
+    setAuth(['campaign:manage', 'user:read'], { updateLeadForm, listUsers });
+    const existing = form({
+      assignment: { strategy: 'round_robin', agentIds: ['64b000000000000000000009'] },
+    });
+    renderWithIntl(
+      <LeadFormDialog open onOpenChange={vi.fn()} form={existing} onSaved={vi.fn()} />,
+    );
+    const box = await screen.findByRole('checkbox', { name: 'Inactive or unknown person' });
+    expect((box as HTMLInputElement).checked).toBe(true);
+    await userEvent.selectOptions(screen.getByLabelText('Assignment rule'), '');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateLeadForm).toHaveBeenCalled());
+    expect(updateLeadForm.mock.calls[0]?.[1]).toMatchObject({ assignment: null });
+  });
+
   it('loads the project list only for people who may read inventory', async () => {
     const listProjects = vi.fn().mockResolvedValue({ items: [{ id: 'p1', name: 'Sky Tower' }] });
     setAuth(['campaign:manage', 'inventory:read'], { listProjects });

@@ -6,6 +6,7 @@ import {
   type FormFieldKey,
   type LeadForm,
   type LeadFormBody,
+  type UpdateLeadFormBody,
 } from '@re-crm/shared';
 import { translateIssue, type FieldTranslator } from '../../lib/zod-issues';
 
@@ -28,6 +29,9 @@ export interface LeadFormValues {
   /** One origin per line. */
   originsText: string;
   captchaRequired: boolean;
+  /** '' = no rule of its own: the general assignment rules apply. */
+  assignStrategy: '' | 'round_robin' | 'by_load';
+  agentIds: string[];
   fields: FieldRow[];
 }
 
@@ -49,6 +53,8 @@ export function defaultValues(
     thankYouUrl: form?.thankYouUrl ?? '',
     originsText: (form?.allowedOrigins ?? []).join('\n'),
     captchaRequired: form?.captchaRequired ?? false,
+    assignStrategy: form?.assignment?.strategy ?? '',
+    agentIds: [...(form?.assignment?.agentIds ?? [])],
     fields: FORM_FIELD_KEYS.map((key) => {
       const f = byKey.get(key);
       const locked = FORM_LOCKED_FIELDS.includes(key);
@@ -80,10 +86,24 @@ export function toBodyInput(v: LeadFormValues): unknown {
       .map((s) => s.trim())
       .filter(Boolean),
     captchaRequired: v.captchaRequired,
+    assignment: v.assignStrategy ? { strategy: v.assignStrategy, agentIds: v.agentIds } : null,
   };
 }
 
 export const toBody = (v: LeadFormValues): LeadFormBody => LeadFormBodySchema.parse(toBodyInput(v));
+
+/**
+ * The body for an edit. An untouched assignment rule is left out: most editors cannot see it, and
+ * sending it back would fail the whole save once one of its agents has been deactivated.
+ */
+export function toUpdateBody(v: LeadFormValues, form: LeadForm): UpdateLeadFormBody {
+  const { assignment, ...body } = toBody(v);
+  const before = defaultValues(form, String, { consent: '', thanks: '' });
+  const unchanged =
+    v.assignStrategy === before.assignStrategy &&
+    [...v.agentIds].sort().join() === [...before.agentIds].sort().join();
+  return unchanged ? body : { ...body, assignment };
+}
 
 /** Validate with the same schema the server uses and map each issue to the field that shows it. */
 export function leadFormResolver(t: FieldTranslator): Resolver<LeadFormValues> {
@@ -95,6 +115,7 @@ export function leadFormResolver(t: FieldTranslator): Resolver<LeadFormValues> {
       const [head, index] = issue.path;
       let key = String(head ?? 'root');
       if (head === 'allowedOrigins') key = 'originsText';
+      if (head === 'assignment') key = 'agentIds';
       if (head === 'fields' && typeof index === 'number') {
         const enabled = values.fields.filter((f) => f.enabled);
         const row = enabled[index];

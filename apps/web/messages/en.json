@@ -730,6 +730,20 @@
       },
       "truncated": "Showing {shown} of {max} problems. Download the report for the full list.",
       "showingFirst": "Showing the first {shown} of {total} problems."
+    },
+    "assignment": {
+      "legend": "Who gets these leads",
+      "strategy": "Assignment rule",
+      "inherit": "Use the general rules",
+      "roundRobin": "Take turns (round robin)",
+      "byLoad": "Person with the fewest open leads",
+      "agents": "People who get the leads",
+      "loading": "Loading people…",
+      "loadError": "The list of people could not be loaded.",
+      "none": "There are no active agents or sales managers.",
+      "inactive": "Inactive or unknown person",
+      "pickOne": "Choose at least one person.",
+      "adminOnly": "Only an administrator can change who gets these leads. The current setting is kept."
     }
   }
 }
