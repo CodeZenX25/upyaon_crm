@@ -57,7 +57,7 @@ Columns: `unitNo, block, unitType, floor, sizeSqft, bedrooms, facing, price`. Re
   imported in one transaction; invalid rows are skipped. `?dryRun=true` only validates.
 - The UI wizard runs the dry run first, shows the problems and offers a downloadable error report
   (cells starting with `=`, `+`, `-`, `@` are prefixed so spreadsheets do not run them).
-- Limits: `IMPORT_MAX_BYTES` (2 MiB) and `IMPORT_MAX_ROWS` (5000).
+- Limits: `IMPORT_MAX_BYTES` (8 MiB) and `IMPORT_MAX_ROWS` (5000).
 
 ## Worker: hold expiry
 

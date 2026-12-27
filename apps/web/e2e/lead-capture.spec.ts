@@ -334,7 +334,7 @@ test.describe('CSV lead import', () => {
     await expect(page.getByRole('heading', { name: 'What will happen' })).toBeVisible();
     const summary = page.getByTestId('import-summary');
     await expect(summary).toContainText('New leads2');
-    await expect(summary).toContainText('Merged1');
+    await expect(summary).toContainText('Duplicates1');
     await expect(summary).toContainText('With problems2');
     await expect(page.getByText('This phone number is not valid.')).toBeVisible();
     await expect(page.getByText('This is required.')).toBeVisible();

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { ADMIN } from './support/accounts';
+import { ADMIN, API_PORT } from './support/accounts';
 import { loginAs } from './support/auth';
 
 async function expectNoViolations(page: Page) {
@@ -64,6 +64,29 @@ test('lead forms page and its dialog have no axe violations', async ({ page }) =
   await expectNoViolations(page);
   await page.getByRole('button', { name: 'New form' }).first().click();
   await expect(page.getByRole('dialog', { name: 'New lead form' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('lead list and lead detail have no axe violations', async ({ page, request }) => {
+  const login = await request.post(`http://localhost:${API_PORT}/api/auth/login`, {
+    data: { email: ADMIN.email, password: ADMIN.password },
+  });
+  const { accessToken } = ((await login.json()) as { data: { accessToken: string } }).data;
+  const created = await request.post(`http://localhost:${API_PORT}/api/leads`, {
+    headers: { authorization: `Bearer ${accessToken}` },
+    data: {
+      name: 'A11y Lead',
+      phones: [`0191${String(1_000_000 + Math.floor(Math.random() * 8_999_999))}`],
+      source: 'manual',
+    },
+  });
+  expect(created.status()).toBe(201);
+  await loginAs(page, ADMIN);
+  await page.goto('/leads');
+  await expect(page.locator('table[aria-busy="false"]')).toBeVisible({ timeout: 30_000 });
+  await expectNoViolations(page);
+  await page.getByRole('link', { name: 'A11y Lead' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible({ timeout: 30_000 });
   await expectNoViolations(page);
 });
 

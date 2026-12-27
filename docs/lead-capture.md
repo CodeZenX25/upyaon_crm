@@ -105,35 +105,43 @@ A `referral` needs `sourceDetail` (who referred the lead). An agent keeps the le
 ## 3. CSV import
 
 `POST /api/lead-imports` (permission `lead:import`: ADMIN, SALES_MANAGER), JSON body
-`{ csv, fileName, mapping, source, dryRun, duplicates, consent?, autoAssign, ownerId?, projectId? }`.
-Limits: `IMPORT_MAX_BYTES` (2 MiB), `IMPORT_MAX_ROWS` (5,000).
+`{ csv, fileName, mapping, headerRow?, statusMap?, source?, duplicates?, dryRun?, consent?, ... }`.
+Limits: `IMPORT_MAX_BYTES` (8 MiB), `IMPORT_MAX_ROWS` (5,000), 100 columns.
 
-- **Mapping**: `{ field: "CSV header" }`. Fields: `name`, `phone` (required), `phone2`, `email`,
-  `sourceDetail`, `budgetMin`, `budgetMax`, `locationPreference`, `flatSize`, `purpose`,
-  `timeline`, `paymentMode`, `tags` (`;` separated). The web wizard guesses the mapping.
-- **Dry run** (`dryRun: true`): validates and counts exactly what a real run would do. Nothing is
-  written, no batch record.
-- **Row errors**: row number (header = row 1), column, code (`REQUIRED`, `INVALID_PHONE`,
-  `INVALID_EMAIL`, `INVALID_NUMBER`, `INVALID_VALUE`, `TOO_LONG`, `BUDGET_ORDER`, `TOO_MANY`) and the
-  offending value (cut to 100 chars). At most 2,000 are returned (`errorsTruncated`); `invalid` is
-  always exact. A bad row is skipped whole, never half saved. The downloadable report neutralises
-  spreadsheet formulas (`=`, `+`, `-`, `@` get a leading `'`).
-- **Duplicates**: a phone already on a lead, or repeated earlier in the file. `merge` folds the row's
-  new facts into the existing lead (a touchpoint and a note are added; nothing is overwritten);
-  `skip` leaves it alone.
-- **Consent** is not assumed. Unless `consent` is sent, imported leads have none, and nothing is
-  sent to Meta or WhatsApp for them.
-- **Owners**: `ownerId` (needs `lead:assign`), else the assignment rules (`autoAssign`). Round
-  robin reserves all slots with one counter bump; `by_load` balances in memory.
+- **Files**: CSV, or tab/semicolon separated. The wizard decodes UTF-8 and UTF-16 (Meta Leads
+  Center downloads are UTF-16, tab separated), with or without BOM, and any line ending.
+- **Header row**: the first 10 rows are scanned for known column names; title and blank rows are
+  skipped. The user can change it (`headerRow`, 1-based).
+- **Columns**: suggested from English and Bangla aliases. Only `name` and `phone` are required.
+  Unmapped columns are stored in `lead.customFields`; so is a value that cannot be read (bad email,
+  budget or date), with a warning. The row is still imported.
+- **Meta Lead Ads preset**: used when the id, created_time, ad, ad set, campaign and form columns
+  are present. `id` becomes `lead.metaLeadId`, `created_time` the lead's creation date (stored in
+  UTC; a time without an offset is read as Bangladesh time), ad data goes to the attribution record,
+  the `p:` phone prefix is removed. Source `meta_lead_import`, detail = campaign name. Meta test
+  leads are skipped. Nothing is sent to Meta for these leads.
+- **Duplicates**: by `metaLeadId`, then normalized phone. A row already imported is skipped, so
+  importing a file again changes nothing. An existing lead without ad data is enriched; existing
+  values, stage and source are never overwritten. Deleted leads are not recreated.
+- **Status and notes**: a note becomes a note activity. `statusMap` maps file values to pipeline
+  stages; an unmapped value starts as New and becomes a tag.
+- **Consent** is not assumed. The consent source is stored on each new lead; consent itself only
+  when confirmed. An existing consent record is never changed.
+- **Templates**: a successful import saves the mapping, keyed by the header names.
+  `POST /api/lead-import-templates/match { headers }` returns it. Consent is not saved.
+- **Dry run** (`dryRun: true`): the same plan as the real run; writes nothing. Returns counts (new,
+  duplicate, enriched, invalid phone, skipped) and row-level problems. At most 2,000 are returned
+  (`errorsTruncated`); the counts are always exact. The downloadable report neutralises
+  spreadsheet formulas (a leading `=`, `+`, `-`, `@` gets a `'`).
+- **Owners**: `ownerId` (needs `lead:assign`), else the assignment rules (`autoAssign`).
+- **Performance**: bulk lookups, `insertMany` in chunks of 500 per transaction; a chunk that loses
+  a race on a unique key is redone row by row.
 - **Batch record** (`leadimportbatches`): file name, mapping, counts, row errors, who and when.
-  Every lead created carries `importBatchId`. `GET /api/lead-imports` and `/api/lead-imports/:id`.
-- **Performance**: one bulk phone lookup, `insertMany` in chunks of 500 per transaction (leads,
-  attribution, stage history), merges with concurrency 8. One audit entry (`lead.imported`) per
-  batch instead of one per lead. If a chunk loses a race on a unique phone it is redone row by row
-  through the normal create-or-merge path.
+  One audit entry (`lead.imported`) per run.
 
-Indexes: `leadimportbatches { createdAt -1 }`, `{ createdBy, createdAt -1 }`; `leads { importBatchId }`
-(partial).
+Indexes: `leadimportbatches { createdAt -1 }`, `{ createdBy, createdAt -1 }`;
+`leadimporttemplates { signature }` unique; `leads { importBatchId }`,
+`{ metaLeadId }` unique sparse, `{ importKeys }`.
 
 ## Environment variables
 
