@@ -30,6 +30,7 @@ export const AUDIT_ACTIONS = [
   'user.reactivated',
   'user.roles_changed',
   'user.team_changed',
+  'user.leave_changed',
   'project.created',
   'project.updated',
   'project.deleted',
@@ -49,6 +50,7 @@ export const AUDIT_ACTIONS = [
   'lead.updated',
   'lead.deleted',
   'lead.assigned',
+  'lead.auto_assigned',
   'lead.stage_changed',
   'lead.merged',
   'leadform.created',
@@ -63,6 +65,9 @@ export const AUDIT_ACTIONS = [
   'meta.token_alert',
   'pipeline.updated',
   'assignment_rules.updated',
+  'assignment_rule.created',
+  'assignment_rule.updated',
+  'assignment_rule.deleted',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -153,6 +158,12 @@ export type AssignRolesBody = z.infer<typeof AssignRolesBodySchema>;
 export const AssignTeamBodySchema = z.object({ teamId: ObjectIdString.nullable() });
 export type AssignTeamBody = z.infer<typeof AssignTeamBodySchema>;
 
+/** On leave until this moment: no automatic leads. null = back at work. */
+export const SetLeaveBodySchema = z.object({
+  until: z.iso.datetime({ offset: true }).nullable(),
+});
+export type SetLeaveBody = z.infer<typeof SetLeaveBodySchema>;
+
 export const IdParamsSchema = z.object({ id: ObjectIdString });
 
 // ---- responses --------------------------------------------------------------------------------
@@ -164,6 +175,8 @@ export interface PublicUser {
   roles: z.infer<typeof RoleSchema>[];
   status: UserStatus;
   teamId: string | null;
+  /** Set only while the person is on leave. */
+  onLeaveUntil?: string | null;
   lastLoginAt: string | null;
   createdAt: string;
 }
@@ -184,6 +197,7 @@ export const PublicUserSchema = z.object({
   roles: z.array(RoleSchema),
   status: z.enum(USER_STATUSES),
   teamId: z.string().nullable(),
+  onLeaveUntil: z.string().nullable().optional(),
   lastLoginAt: z.string().nullable(),
   createdAt: z.string(),
 }) satisfies z.ZodType<PublicUser>;
