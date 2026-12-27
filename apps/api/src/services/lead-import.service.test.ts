@@ -238,6 +238,41 @@ describe('options', () => {
     expect(await LeadModel.countDocuments({})).toBe(0);
   });
 
+  it('stores markup in free-text columns as text, and rejects it in tags', async () => {
+    const { actor } = await makeActor(['ADMIN']);
+    const tag = '<img src=x onerror=alert(1)>';
+    const headers = [`Name ${tag}`, 'Phone', 'Detail', 'Place', 'Tags'];
+    const csv = csvOf(
+      [
+        [XSS, nextPhone(), XSS, XSS, ''],
+        ['Bad tag', nextPhone(), '', '', tag],
+      ],
+      headers,
+    );
+    const r = await importLeads(
+      actor,
+      LeadImportBodySchema.parse({
+        csv,
+        fileName: `${tag}.csv`,
+        mapping: {
+          name: headers[0],
+          phone: 'Phone',
+          sourceDetail: 'Detail',
+          locationPreference: 'Place',
+          tags: 'Tags',
+        },
+      }),
+      meta,
+    );
+    expect(r).toMatchObject({ created: 1, invalid: 1, fileName: `${tag}.csv` });
+    expect(r.errors).toEqual([expect.objectContaining({ row: 3, column: 'tags' })]);
+    expect(await LeadModel.findOne({})).toMatchObject({
+      name: XSS,
+      sourceDetail: XSS,
+      locationPreference: XSS,
+    });
+  });
+
   it('accepts the other mapped fields', async () => {
     const { actor } = await makeActor(['ADMIN']);
     const csv =

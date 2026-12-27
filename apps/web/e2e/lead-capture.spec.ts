@@ -235,6 +235,74 @@ test.describe('website lead capture', () => {
   });
 });
 
+test.describe('hostile text in form settings and submissions', () => {
+  test('is shown as text by both snippets and by the CRM, and never runs', async ({
+    page,
+    request,
+  }) => {
+    const site = await startSite();
+    // Any payload that executes sets this; a dialog would also be a failure.
+    const payload = (where: string) => `"><img src=x onerror="window.__xss='${where}'">`;
+    const ran = () => page.evaluate(() => (window as { __xss?: string }).__xss ?? null);
+    const dialogs: string[] = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      void d.dismiss();
+    });
+    try {
+      const auth = { authorization: `Bearer ${await adminToken(request)}` };
+      const name = `${unique('XSS')} ${payload('name')}`;
+      const created = await request.post(`${API}/api/lead-forms`, {
+        headers: auth,
+        data: {
+          name,
+          consentText: `I agree </label>${payload('consent')}`,
+          fields: [
+            { key: 'name', label: `Name ${payload('label')}`, required: true },
+            { key: 'phone', label: 'Phone', required: true },
+          ],
+          thankYouMessage: `Thanks ${payload('thanks')}`,
+          allowedOrigins: [site.origin],
+        },
+      });
+      expect(created.status()).toBe(201);
+      const { id } = ((await created.json()) as { data: { id: string } }).data;
+      const snippets = (
+        (await (
+          await request.get(`${API}/api/lead-forms/${id}/snippets`, { headers: auth })
+        ).json()) as { data: { html: string; embed: string } }
+      ).data;
+
+      for (const snippet of [snippets.html, snippets.embed]) {
+        site.setBody(snippet);
+        const number = phone();
+        await page.goto(`${site.origin}/`);
+        await expect(page.getByText(`Name ${payload('label')}`)).toBeVisible();
+        await expect(page.getByText(payload('consent'))).toBeVisible();
+        await page.getByRole('textbox').first().fill(payload('visitor'));
+        await page.getByLabel('Phone', { exact: true }).fill(number);
+        await page.getByRole('checkbox').check();
+        await page.getByRole('button', { name: 'Send' }).click();
+        await expect(page.getByText(`Thanks ${payload('thanks')}`)).toBeVisible();
+        expect(await ran()).toBeNull();
+        await expect
+          .poll(async () => (await findLeads(request, number)).map((l) => l.name), {
+            timeout: 15_000,
+          })
+          .toEqual([payload('visitor')]);
+      }
+
+      await loginAs(page, ADMIN);
+      await page.goto('/lead-forms');
+      await expect(page.getByText(name)).toBeVisible({ timeout: 30_000 });
+      expect(await ran()).toBeNull();
+      expect(dialogs).toEqual([]);
+    } finally {
+      await site.close();
+    }
+  });
+});
+
 test.describe('CSV lead import', () => {
   test('maps columns, previews errors from a dry run, then imports', async ({ page, request }) => {
     await loginAs(page, ADMIN);
