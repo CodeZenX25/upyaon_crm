@@ -7,7 +7,7 @@ import type { OutboxDoc, OutboxLogger } from './consumer';
 export * from './backoff';
 export * from './consumer';
 
-/** Build the consumer from config. No handlers are registered yet: later steps add Meta/WhatsApp/email. */
+/** Build the consumer from config. Handlers are registered by the caller. */
 export function createOutboxConsumer(config: WorkerConfig, log: OutboxLogger): OutboxConsumer {
   return new OutboxConsumer({
     collection: mongoose.connection.collection<OutboxDoc>(OUTBOX_COLLECTION_NAME),

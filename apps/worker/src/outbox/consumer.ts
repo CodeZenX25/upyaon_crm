@@ -24,6 +24,20 @@ export class PermanentOutboxError extends Error {
   }
 }
 
+/**
+ * The other side asked us to wait (rate limit). Tried again after `retryAfterMs`, and it does not
+ * use up an attempt: a long rate limit must not turn into a lost event.
+ */
+export class RetryLaterOutboxError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfterMs: number,
+  ) {
+    super(message);
+    this.name = 'RetryLaterOutboxError';
+  }
+}
+
 export interface OutboxLogger {
   info(obj: Record<string, unknown>, msg: string): void;
   warn(obj: Record<string, unknown>, msg: string): void;
@@ -236,15 +250,19 @@ export class OutboxConsumer {
 
   private async handleFailure(event: OutboxDoc, err: unknown): Promise<void> {
     const message = describeError(err);
-    const permanent = err instanceof PermanentOutboxError || event.attempts >= event.maxAttempts;
+    const waitMs = err instanceof RetryLaterOutboxError ? err.retryAfterMs : null;
+    const permanent =
+      err instanceof PermanentOutboxError ||
+      (waitMs === null && event.attempts >= event.maxAttempts);
     if (permanent) return this.fail(event, message);
 
     const now = this.opts.now();
-    const delay = computeBackoffMs(event.attempts, {
+    const backoff = computeBackoffMs(event.attempts, {
       baseMs: this.opts.backoffBaseMs,
       capMs: this.opts.backoffCapMs,
       random: this.opts.random,
     });
+    const delay = Math.max(backoff, waitMs ?? 0);
     await this.col.updateOne(this.ownLock(event), {
       $set: {
         status: 'pending',
@@ -254,6 +272,7 @@ export class OutboxConsumer {
         lastError: message,
         updatedAt: now,
       },
+      ...(waitMs === null ? {} : { $inc: { attempts: -1 } }),
     });
     this.log.warn(
       {

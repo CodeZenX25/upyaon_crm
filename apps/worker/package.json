@@ -12,6 +12,7 @@
     "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@re-crm/api": "workspace:*",
     "@re-crm/shared": "workspace:*",
     "mongoose": "^9.13.6",
     "pino": "^10.4.0",

@@ -16,6 +16,8 @@ export const WorkerEnvSchema = z.object({
   HOLD_EXPIRY_INTERVAL_MS: intEnv(60_000, 1000, 3_600_000),
   /** Most holds released per run; the next run continues (keeps one run short). */
   HOLD_EXPIRY_BATCH_SIZE: intEnv(500, 1, 10_000),
+  /** How often to look for Meta pages that are due for a reconciliation or a token check. */
+  META_MAINTENANCE_INTERVAL_MS: intEnv(60_000, 200, 3_600_000),
 });
 export type WorkerConfig = z.infer<typeof WorkerEnvSchema>;
 

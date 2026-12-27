@@ -1,5 +1,6 @@
 import type mongoose from 'mongoose';
 import { AUDIT_LOGS_COLLECTION_NAME, UNITS_COLLECTION_NAME } from '@re-crm/shared';
+import { IntervalJob } from '../interval-job';
 
 type Db = mongoose.mongo.Db;
 type MongoClient = mongoose.mongo.MongoClient;
@@ -80,56 +81,21 @@ export interface HoldExpiryJobOptions {
   now?: () => Date;
 }
 
-/**
- * Runs `release` once at start and then every `intervalMs`. A run that is still going when the
- * next tick fires makes that tick a no-op (no pile-up), and a failing run is logged and retried on
- * the next tick instead of stopping the job.
- */
-export class HoldExpiryJob {
-  private timer: ReturnType<typeof setInterval> | undefined;
-  private inFlight: Promise<void> | undefined;
-  private readonly now: () => Date;
-
-  constructor(private readonly opts: HoldExpiryJobOptions) {
-    this.now = opts.now ?? (() => new Date());
-  }
-
-  start(): void {
-    if (this.timer) return;
-    void this.tick();
-    this.timer = setInterval(() => void this.tick(), this.opts.intervalMs);
-  }
-
-  /** Stop ticking and wait for a run that is in progress. */
-  async stop(): Promise<void> {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = undefined;
-    await this.inFlight;
-  }
-
-  /** Resolves when no run is in progress (handy in tests). */
-  async whenIdle(): Promise<void> {
-    await this.inFlight;
-  }
-
-  /** One run, skipped if the previous one has not finished. Never rejects. */
-  tick(): Promise<void> {
-    if (this.inFlight) return this.inFlight;
-    this.inFlight = this.run().finally(() => {
-      this.inFlight = undefined;
+/** Releases expired holds on a schedule (see IntervalJob). */
+export class HoldExpiryJob extends IntervalJob {
+  constructor(opts: HoldExpiryJobOptions) {
+    super({
+      intervalMs: opts.intervalMs,
+      now: opts.now,
+      run: async (now) => {
+        const released = await opts.release(now);
+        if (released > 0) opts.log.info({ released }, 'released expired unit holds');
+      },
+      onError: (err) =>
+        opts.log.error(
+          { errorName: err instanceof Error ? err.name : 'unknown' },
+          'releasing expired unit holds failed',
+        ),
     });
-    return this.inFlight;
-  }
-
-  private async run(): Promise<void> {
-    try {
-      const released = await this.opts.release(this.now());
-      if (released > 0) this.opts.log.info({ released }, 'released expired unit holds');
-    } catch (err) {
-      this.opts.log.error(
-        { errorName: err instanceof Error ? err.name : 'unknown' },
-        'releasing expired unit holds failed',
-      );
-    }
   }
 }

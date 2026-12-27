@@ -5,6 +5,6 @@ export default defineConfig({
   format: ['esm'],
   target: 'node22',
   clean: true,
-  // The shared package ships TypeScript source, so bundle it in.
-  noExternal: ['@re-crm/shared'],
+  // These packages ship TypeScript source, so bundle them in.
+  noExternal: ['@re-crm/shared', '@re-crm/api'],
 });
