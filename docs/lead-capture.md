@@ -1,6 +1,7 @@
 # Lead capture: website forms, manual entry, CSV import
 
-Three ways to put a lead into the CRM besides Meta Lead Ads and WhatsApp (those are a later step).
+Three ways to put a lead into the CRM besides Meta Lead Ads ([meta-leadgen.md](meta-leadgen.md)) and
+WhatsApp (a later step).
 All three go through the Step 6 engine (`createLeadCore` / `mergeDuplicateSubmission`), so
 phone normalisation, dedupe, assignment, attribution and consent behave the same everywhere.
 See [lead-domain.md](lead-domain.md) for the lead model.

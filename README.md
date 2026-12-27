@@ -71,6 +71,11 @@ documented in [docs/backend-foundation.md](docs/backend-foundation.md).
 Authentication, users and RBAC (login, refresh rotation, roles, cookie/CORS setup, security notes)
 are documented in [docs/auth.md](docs/auth.md).
 
+## Meta Lead Ads
+
+Setup guide (app permissions, webhook, tokens, troubleshooting): [docs/meta-leadgen.md](docs/meta-leadgen.md).
+The worker must be running for leads to arrive.
+
 ## Frontend building blocks
 
 The web app shell, i18n (English/Bangla), auth provider, API client, DataTable and form conventions are

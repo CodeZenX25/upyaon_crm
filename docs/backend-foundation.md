@@ -333,7 +333,9 @@ consumer.start(); // consumer.stop() on shutdown; consumer.drain() in tests
   `PermanentOutboxError`, the event is `failed` and kept for inspection.
 - `lastError` is `Name: message` with emails/phone numbers stripped and truncated. Handlers have a timeout (90 % of
   `OUTBOX_LOCK_MS`). Handlers must be idempotent (at-least-once delivery).
-- No handlers are registered yet: Meta/WhatsApp/email arrive in later steps.
+- `RetryLaterOutboxError` puts the event back for a given time without using up an attempt (rate limits).
+- Registered: `meta_leadgen` (import a Meta lead) and `email` (Meta token alerts), see
+  [meta-leadgen.md](meta-leadgen.md). `meta_capi` and WhatsApp arrive in later steps; their rows wait.
 
 ---
 
