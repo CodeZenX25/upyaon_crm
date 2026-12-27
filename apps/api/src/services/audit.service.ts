@@ -43,23 +43,31 @@ export async function recordAudit(
   meta: RequestMeta,
   session?: ClientSession,
 ): Promise<void> {
-  await AuditLogModel.create(
-    [
-      {
-        action: entry.action,
-        success: entry.success ?? true,
-        actorId:
-          entry.actorId && Types.ObjectId.isValid(entry.actorId)
-            ? new Types.ObjectId(entry.actorId)
-            : null,
-        targetType: entry.targetType ?? null,
-        targetId: entry.targetId ?? null,
-        ip: meta.ip,
-        userAgent: meta.userAgent?.slice(0, 300) ?? null,
-        requestId: meta.requestId ?? null,
-        metadata: sanitizeMetadata(entry.metadata),
-      },
-    ],
+  await recordAudits([entry], meta, session);
+}
+
+/** Many rows at once, for an action that touches many records. */
+export async function recordAudits(
+  entries: AuditEntry[],
+  meta: RequestMeta,
+  session?: ClientSession,
+): Promise<void> {
+  if (entries.length === 0) return;
+  await AuditLogModel.insertMany(
+    entries.map((entry) => ({
+      action: entry.action,
+      success: entry.success ?? true,
+      actorId:
+        entry.actorId && Types.ObjectId.isValid(entry.actorId)
+          ? new Types.ObjectId(entry.actorId)
+          : null,
+      targetType: entry.targetType ?? null,
+      targetId: entry.targetId ?? null,
+      ip: meta.ip,
+      userAgent: meta.userAgent?.slice(0, 300) ?? null,
+      requestId: meta.requestId ?? null,
+      metadata: sanitizeMetadata(entry.metadata),
+    })),
     { session, ordered: true },
   );
 }

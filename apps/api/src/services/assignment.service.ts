@@ -88,7 +88,14 @@ export interface Assignee {
   /** "rule:<name>" or "default" */
   via: string;
   strategy: AssignmentStrategy;
+  /** null = no rule matched and the default strategy chose. */
+  ruleId: string | null;
 }
+
+/** Automatic assignment skips people who are away. Someone can still give them a lead by hand. */
+export const notOnLeave = (now = new Date()) => ({
+  $or: [{ onLeaveUntil: null }, { onLeaveUntil: { $lte: now } }],
+});
 
 const matches = (rule: AssignmentRule, ctx: AssignmentContext): boolean => {
   if (!rule.enabled) return false;
@@ -103,13 +110,13 @@ const matches = (rule: AssignmentRule, ctx: AssignmentContext): boolean => {
   return true;
 };
 
-interface PoolMember {
+export interface PoolMember {
   id: Types.ObjectId;
   teamId: Types.ObjectId | null;
 }
 
 async function loadPool(rule: AssignmentRule | null): Promise<PoolMember[]> {
-  const filter: Record<string, unknown> = { status: 'active' };
+  const filter: Record<string, unknown> = {};
   if (rule && rule.agentIds.length > 0) {
     filter._id = { $in: rule.agentIds.map((i) => new Types.ObjectId(i)) };
     filter.roles = { $in: [...ASSIGNABLE_ROLES] };
@@ -117,7 +124,14 @@ async function loadPool(rule: AssignmentRule | null): Promise<PoolMember[]> {
     filter.roles = 'AGENT';
   }
   if (rule?.teamId) filter.teamId = new Types.ObjectId(rule.teamId);
-  const users = await UserModel.find(filter).select('_id teamId').lean();
+  return findPool(filter);
+}
+
+/** Active people who are at work and match `filter`. */
+export async function findPool(filter: Record<string, unknown>): Promise<PoolMember[]> {
+  const users = await UserModel.find({ $and: [filter, { status: 'active' }, notOnLeave()] })
+    .select('_id teamId')
+    .lean();
   // Sorted by id so the round-robin order does not depend on query order.
   return users
     .map((u) => ({
@@ -216,6 +230,7 @@ export async function pickAssignees(
     teamId: m.teamId,
     via: r.via,
     strategy: r.strategy,
+    ruleId: r.rule?.id ?? null,
   });
   if (r.strategy === 'by_load') {
     const load = await loadCounts(pool);
@@ -230,17 +245,22 @@ export async function pickAssignees(
     }
     return out;
   }
+  return (await takeTurns(r.counterKey, pool, count)).map(make);
+}
+
+/** The next `count` members in round-robin order. The counter moves once, atomically. */
+export async function takeTurns(
+  key: string,
+  pool: PoolMember[],
+  count: number,
+): Promise<PoolMember[]> {
   const counter = await AssignmentCounterModel.findOneAndUpdate(
-    { key: r.counterKey },
+    { key },
     { $inc: { n: count } },
     { upsert: true, returnDocument: 'after' },
   ).lean();
-  const last = counter?.n ?? count;
-  const first = last - count + 1;
-  return Array.from({ length: count }, (_, i) => {
-    const m = pool[(first + i - 1) % pool.length];
-    return m ? make(m) : null;
-  });
+  const first = (counter?.n ?? count) - count;
+  return Array.from({ length: count }, (_, i) => pool[(first + i) % pool.length] as PoolMember);
 }
 
 /**

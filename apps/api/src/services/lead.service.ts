@@ -32,7 +32,8 @@ import { LeadModel } from '../models/lead.model';
 import type { LeadDoc } from '../models/lead.model';
 import { StageHistoryModel } from '../models/stage-history.model';
 import { UserModel } from '../models/user.model';
-import { pickAssignee } from './assignment.service';
+import { decideOwner, recordDecisions } from './assignment-engine';
+import type { OwnerDecision } from './assignment-engine';
 import { recordAudit } from './audit.service';
 import type { RequestMeta } from './audit.service';
 import { leadScopeFilter, loadLead } from './lead-access';
@@ -154,7 +155,7 @@ async function findByPhones(keys: string[]) {
   return LeadModel.findOne({ phoneKeys: { $in: keys }, mergedInto: null }).select('_id');
 }
 
-async function chooseOwner(actor: Actor, input: CreateLeadBody) {
+async function chooseOwner(actor: Actor, input: CreateLeadBody): Promise<OwnerDecision | null> {
   if (input.ownerId) {
     requirePermission(actor, 'lead:assign');
     const a = await assertAssignable(actor, input.ownerId);
@@ -170,22 +171,15 @@ async function chooseOwner(actor: Actor, input: CreateLeadBody) {
     };
   }
   if (!input.autoAssign) return null;
-  const picked = await pickAssignee({
-    source: input.source,
-    projectInterestIds: input.projectInterestIds ?? [],
-  });
-  return picked ? { ownerId: picked.ownerId, teamId: picked.teamId, via: picked.via } : null;
-}
-
-export interface OwnerChoice {
-  ownerId: Types.ObjectId;
-  teamId: Types.ObjectId | null;
-  via: string;
+  return decideOwner(
+    { source: input.source, projectInterestIds: input.projectInterestIds ?? [] },
+    input.attribution,
+  );
 }
 
 export interface CreateLeadCoreOptions {
   /** Decides the owner. Called once per attempt that actually creates. */
-  resolveOwner: () => Promise<OwnerChoice | null>;
+  resolveOwner: () => Promise<OwnerDecision | null>;
   /** Free text from the person (a form message), kept as a note on the lead. */
   note?: string | null;
   /** Set for a lead that comes from Meta: its id, its own time and the unmapped answers. */
@@ -264,7 +258,7 @@ export async function createLeadCore(
               stageEnteredAt: now,
               ownerId: owner?.ownerId ?? null,
               teamId: owner?.teamId ?? null,
-              assignedAt: owner ? now : null,
+              assignedAt: owner?.ownerId ? now : null,
               projectInterestIds: (input.projectInterestIds ?? []).map(oid),
               budgetMin: input.budgetMin ?? null,
               budgetMax: input.budgetMax ?? null,
@@ -338,11 +332,17 @@ export async function createLeadCore(
             ...target(String(lead._id)),
             metadata: {
               source: input.source,
-              assigned: owner !== null,
+              assigned: Boolean(owner?.ownerId),
               via: owner?.via ?? 'none',
               suspiciousPhone: input.phones.some((p) => p.suspicious),
             },
           },
+          meta,
+          tx.session,
+        );
+        await recordDecisions(
+          [{ leadId: lead._id, decision: owner }],
+          who.actorId,
           meta,
           tx.session,
         );

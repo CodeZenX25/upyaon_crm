@@ -23,7 +23,7 @@ import { logger } from '../lib/logger';
 import { LeadFormModel } from '../models/lead-form.model';
 import type { LeadFormDoc } from '../models/lead-form.model';
 import { LeadFormSubmissionModel } from '../models/lead-form-submission.model';
-import { pickAssignee } from './assignment.service';
+import { decideOwner } from './assignment-engine';
 import type { RequestMeta } from './audit.service';
 import { createLeadCore } from './lead.service';
 
@@ -152,14 +152,15 @@ export async function submitPublicLead(
       : undefined;
     await createLeadCore({ actorId: null, viewer: null }, lead, meta, {
       note: data.message ? `Message from the form: ${data.message}` : null,
-      resolveOwner: async () => {
-        const picked = await pickAssignee({
-          source: 'website',
-          projectInterestIds: lead.projectInterestIds ?? [],
-          ...(formRule ? { formRule } : {}),
-        });
-        return picked ? { ownerId: picked.ownerId, teamId: picked.teamId, via: picked.via } : null;
-      },
+      resolveOwner: () =>
+        decideOwner(
+          {
+            source: 'website',
+            projectInterestIds: lead.projectInterestIds ?? [],
+            ...(formRule ? { formRule } : {}),
+          },
+          touch,
+        ),
     });
   } catch (err) {
     // Let the visitor retry with the same id.

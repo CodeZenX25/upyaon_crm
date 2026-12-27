@@ -9,7 +9,8 @@ import { LeadAttributionModel, MAX_TOUCHPOINTS } from '../models/lead-attributio
 import type { TouchDoc } from '../models/lead-attribution.model';
 import { LeadModel } from '../models/lead.model';
 import { StageHistoryModel } from '../models/stage-history.model';
-import type { Assignee } from './assignment.service';
+import { recordDecisions } from './assignment-engine';
+import type { OwnerDecision } from './assignment-engine';
 import type { RequestMeta } from './audit.service';
 import { leadDestinations } from './lead-events';
 import { hasAdData } from './lead-import.plan';
@@ -21,11 +22,10 @@ export interface ImportContext {
   batchId: Types.ObjectId;
   meta: RequestMeta;
 }
-export type ImportOwner = Pick<Assignee, 'ownerId' | 'teamId'> | null;
 export interface NewRow {
   row: ParsedLeadRow;
   key: string;
-  owner: ImportOwner;
+  owner: OwnerDecision | null;
 }
 
 const oid = (id: string) => new Types.ObjectId(id);
@@ -96,7 +96,7 @@ export async function createLeads(
         stageEnteredAt: now,
         ownerId: owner?.ownerId ?? null,
         teamId: owner?.teamId ?? null,
-        assignedAt: owner ? now : null,
+        assignedAt: owner?.ownerId ? now : null,
         projectInterestIds: ctx.body.projectId ? [oid(ctx.body.projectId)] : [],
         budgetMin: r.budgetMin,
         budgetMax: r.budgetMax,
@@ -116,7 +116,7 @@ export async function createLeads(
         createdAt: created,
         updatedAt: now,
       };
-      return { doc, row: r };
+      return { doc, row: r, owner };
     });
     const docs = built.map((b) => b.doc);
     await LeadModel.insertMany(docs, { session: tx.session, ordered: true, timestamps: false });
@@ -143,6 +143,12 @@ export async function createLeads(
     const notes = built.flatMap(({ doc, row }) => noteDocs(ctx, doc._id, row.notes, doc.createdAt));
     if (notes.length > 0)
       await LeadActivityModel.insertMany(notes, { session: tx.session, ordered: true });
+    await recordDecisions(
+      built.map((b) => ({ leadId: b.doc._id, decision: b.owner })),
+      ctx.actorId,
+      ctx.meta,
+      tx.session,
+    );
     // Domain events: cheap unless a destination needs an outbox row.
     for (const d of docs) {
       await publishDomainEvent(

@@ -22,6 +22,8 @@ export interface UserDoc {
   roles: Role[];
   status: UserStatus;
   teamId?: Types.ObjectId | null;
+  /** While this is in the future the person gets no automatic leads. */
+  onLeaveUntil?: Date | null;
   lastLoginAt?: Date | null;
   failedLoginCount: number;
   lockedUntil?: Date | null;
@@ -41,6 +43,7 @@ const userSchema = createBaseSchema<UserDoc>(
     },
     status: { type: String, enum: USER_STATUSES, required: true, default: 'active' },
     teamId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    onLeaveUntil: { type: Date, default: null },
     lastLoginAt: { type: Date, default: null },
     failedLoginCount: { type: Number, default: 0, min: 0 },
     lockedUntil: { type: Date, default: null },

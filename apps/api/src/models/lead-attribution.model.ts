@@ -11,6 +11,7 @@ import { createBaseSchema } from '../lib/base-schema';
  * Indexes:
  *  - { leadId } UNIQUE
  *  - { 'firstTouch.campaignId' }, { 'lastTouch.campaignId' }: reporting by campaign
+ *  - { 'firstTouch.adId' }, { 'firstTouch.adsetId' }, { 'firstTouch.formId' }: leads of one source
  *  - { 'lastTouch.fbclid' } partial: match a returning Meta click
  */
 export const MAX_TOUCHPOINTS = 100;
@@ -90,6 +91,9 @@ const schema = createBaseSchema<LeadAttributionDoc>(
 schema.index({ leadId: 1 }, { unique: true });
 schema.index({ 'firstTouch.campaignId': 1 });
 schema.index({ 'lastTouch.campaignId': 1 });
+schema.index({ 'firstTouch.adId': 1 });
+schema.index({ 'firstTouch.adsetId': 1 });
+schema.index({ 'firstTouch.formId': 1 });
 schema.index(
   { 'lastTouch.fbclid': 1 },
   { partialFilterExpression: { 'lastTouch.fbclid': { $type: 'string' } } },

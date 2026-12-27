@@ -7,19 +7,25 @@ import { withTransaction } from '../lib/db';
 import { ConflictError, NotFoundError } from '../lib/errors';
 import { toAppError } from '../lib/error-mapper';
 import { LeadModel } from '../models/lead.model';
-import { pickAssignee } from './assignment.service';
+import { LeadAttributionModel } from '../models/lead-attribution.model';
+import { decideOwner } from './assignment-engine';
 import { recordAudit } from './audit.service';
 import type { RequestMeta } from './audit.service';
 import { loadLead } from './lead-access';
 import { toLead } from './lead-mapper';
 import { assertAssignable } from './lead.service';
 
-type Chosen = { ownerId: Types.ObjectId; teamId: Types.ObjectId | null };
+type Chosen = {
+  ownerId: Types.ObjectId | null;
+  teamId: Types.ObjectId | null;
+  auto?: { ruleId: string | null };
+};
 
 async function applyAssignment(
   actor: Actor,
   leadId: string,
   choose: (lead: {
+    _id: Types.ObjectId;
     source: LeadSource;
     projectInterestIds: Types.ObjectId[];
   }) => Promise<Chosen | null>,
@@ -33,7 +39,7 @@ async function applyAssignment(
         code: ERROR_CODES.LEAD_MERGED,
       });
     const chosen = await choose(lead);
-    if (!chosen) throw new NotFoundError('No agent is available for this lead');
+    if (!chosen?.ownerId) throw new NotFoundError('No agent is available for this lead');
     const updated = await LeadModel.findOneAndUpdate(
       { _id: lead._id, mergedInto: null },
       { $set: { ownerId: chosen.ownerId, teamId: chosen.teamId, assignedAt: new Date() } },
@@ -48,6 +54,7 @@ async function applyAssignment(
         targetId: String(lead._id),
         metadata: {
           via,
+          ...(chosen.auto ? { ruleId: chosen.auto.ruleId } : {}),
           ownerId: String(chosen.ownerId),
           previousOwnerId: lead.ownerId ? String(lead.ownerId) : null,
         },
@@ -81,11 +88,13 @@ export async function autoAssignLead(
   return applyAssignment(
     actor,
     leadId,
-    async (lead) =>
-      pickAssignee({
-        source: lead.source,
-        projectInterestIds: lead.projectInterestIds.map(String),
-      }),
+    async (lead) => {
+      const from = await LeadAttributionModel.findOne({ leadId: lead._id }).lean();
+      return decideOwner(
+        { source: lead.source, projectInterestIds: lead.projectInterestIds.map(String) },
+        from?.firstTouch ?? {},
+      );
+    },
     'auto',
     meta,
   );

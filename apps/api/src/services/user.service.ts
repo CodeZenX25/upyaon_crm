@@ -9,6 +9,7 @@ import type {
   Paginated,
   PublicUser,
   Role,
+  SetLeaveBody,
   UpdateUserBody,
 } from '@re-crm/shared';
 import { inviteEmail } from '../email/templates';
@@ -17,7 +18,7 @@ import { hashPassword } from '../lib/auth/password';
 import { requirePermission, scopeFilter } from '../lib/auth/rbac';
 import type { Actor } from '../lib/auth/rbac';
 import { withTransaction } from '../lib/db';
-import { ConflictError, ForbiddenError, NotFoundError } from '../lib/errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../lib/errors';
 import { buildListQuery } from '../lib/list-query';
 import type { ListQueryConfig } from '../lib/list-query';
 import { paginate } from '../lib/paginate';
@@ -300,6 +301,40 @@ export async function assignTeam(
         actorId: actor.id,
         ...target(id),
         metadata: { from: before, to: input.teamId },
+      },
+      meta,
+      tx.session,
+    );
+    return toPublicUser(user);
+  });
+}
+
+/** Someone on leave gets no automatic leads. Set by those who hand out leads, for their own people. */
+export async function setLeave(
+  actor: Actor,
+  id: string,
+  input: SetLeaveBody,
+  meta: RequestMeta,
+): Promise<PublicUser> {
+  requirePermission(actor, 'lead:assign');
+  const until = input.until ? new Date(input.until) : null;
+  if (until && until <= new Date())
+    throw new ValidationError('Leave must end in the future', {
+      details: [{ path: 'until', code: 'past' }],
+    });
+  return withTransaction(async (tx) => {
+    const user = await UserModel.findOneAndUpdate(
+      { $and: [{ _id: oid(id) }, visibleUsers(actor)] },
+      { $set: { onLeaveUntil: until } },
+      { returnDocument: 'after', session: tx.session },
+    );
+    if (!user) throw new NotFoundError('User not found');
+    await recordAudit(
+      {
+        action: 'user.leave_changed',
+        actorId: actor.id,
+        ...target(id),
+        metadata: { until: until?.toISOString() ?? null },
       },
       meta,
       tx.session,

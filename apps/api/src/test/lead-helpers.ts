@@ -10,6 +10,8 @@ import {
   AssignmentCounterModel,
   PipelineConfigModel,
 } from '../models/lead-config.model';
+import { AssignmentRuleModel } from '../models/assignment-rule.model';
+import { NotificationModel } from '../models/notification.model';
 import { LeadFormModel } from '../models/lead-form.model';
 import { LeadFormSubmissionModel } from '../models/lead-form-submission.model';
 import { LeadImportBatchModel } from '../models/lead-import-batch.model';
@@ -44,6 +46,8 @@ export async function initLeadModels(): Promise<void> {
       MetaFormModel,
       MetaSyncRunModel,
       WebhookEventModel,
+      AssignmentRuleModel,
+      NotificationModel,
     ].map((m) => m.init()),
   );
 }
@@ -68,6 +72,8 @@ export async function clearLeadData(): Promise<void> {
     MetaFormModel.collection.deleteMany({}),
     MetaSyncRunModel.collection.deleteMany({}),
     WebhookEventModel.collection.deleteMany({}),
+    AssignmentRuleModel.collection.deleteMany({}),
+    NotificationModel.collection.deleteMany({}),
   ]);
 }
 

@@ -10,6 +10,11 @@ export default defineConfig({
       MONGODB_URI: 'mongodb://127.0.0.1:1/test',
       JWT_ACCESS_SECRET: 'test-only-secret-0123456789-abcdefghijklmnop',
       COOKIE_SECURE: 'true',
+      // Empty = not set. Keeps real values in the root .env out of the tests.
+      SECRETS_ENCRYPTION_KEY: '',
+      META_APP_SECRET: '',
+      META_WEBHOOK_VERIFY_TOKEN: '',
+      META_GRAPH_API_VERSION: '',
     },
     include: ['src/**/*.test.ts'],
     testTimeout: 60_000,

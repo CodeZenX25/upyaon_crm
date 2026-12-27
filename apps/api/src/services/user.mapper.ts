@@ -14,6 +14,8 @@ export function toPublicUser(u: UserLike): PublicUser {
     roles: [...u.roles],
     status: u.status,
     teamId: u.teamId ? String(u.teamId) : null,
+    onLeaveUntil:
+      u.onLeaveUntil && u.onLeaveUntil > new Date() ? u.onLeaveUntil.toISOString() : null,
     lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
     createdAt: (u.createdAt ?? new Date(0)).toISOString(),
   };

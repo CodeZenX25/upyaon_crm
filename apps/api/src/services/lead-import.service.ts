@@ -18,12 +18,13 @@ import { LeadImportBatchModel } from '../models/lead-import-batch.model';
 import type { LeadImportBatchDoc } from '../models/lead-import-batch.model';
 import { LeadModel } from '../models/lead.model';
 import { ProjectModel } from '../models/project.model';
-import { pickAssignees } from './assignment.service';
+import { decideOwners } from './assignment-engine';
+import type { OwnerDecision } from './assignment-engine';
 import { recordAudit } from './audit.service';
 import type { RequestMeta } from './audit.service';
 import { saveImportTemplate } from './lead-import-template.service';
 import { addToLead, createLeads } from './lead-import.apply';
-import type { ImportContext, ImportOwner, NewRow } from './lead-import.apply';
+import type { ImportContext, NewRow } from './lead-import.apply';
 import { planImport } from './lead-import.plan';
 import type { PlannedRow } from './lead-import.plan';
 import { assertAssignable } from './lead.service';
@@ -172,12 +173,12 @@ export async function importLeads(
     const leadIdByRow = new Map<number, Types.ObjectId>();
     const fresh = plan.filter((p) => p.kind === 'create');
     // Owners for all new leads at once (one counter bump for round robin).
-    const picked: ImportOwner[] = fixedOwner
-      ? fresh.map(() => fixedOwner)
+    const picked: Array<OwnerDecision | null> = fixedOwner
+      ? fresh.map(() => ({ ...fixedOwner, via: 'manual' }))
       : body.autoAssign
-        ? await pickAssignees(
+        ? await decideOwners(
             { source: body.source, projectInterestIds: body.projectId ? [body.projectId] : [] },
-            fresh.length,
+            fresh.map((p) => p.row.touch),
           )
         : [];
     const newRows: NewRow[] = fresh.map((p, i) => ({

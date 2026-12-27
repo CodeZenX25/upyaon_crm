@@ -14,9 +14,8 @@ export const FORM_ID = '600000000000001';
 export const PAGE_TOKEN = 'EAAtest-page-token-never-log-me';
 
 export function setMetaEnv(on = true): void {
-  for (const [k, v] of Object.entries(META_ENV))
-    if (on) process.env[k] = v;
-    else delete process.env[k];
+  // Off = empty, not deleted: a deleted variable would be filled in from the developer's own .env.
+  for (const [k, v] of Object.entries(META_ENV)) process.env[k] = on ? v : '';
   resetConfigCache();
 }
 

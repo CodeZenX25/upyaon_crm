@@ -71,7 +71,10 @@ describe('createLead', () => {
     const history = await StageHistoryModel.find({ leadId: id });
     expect(history).toHaveLength(1);
     expect(history[0]).toMatchObject({ from: null, to: 'new' });
-    expect(await auditActions({ targetId: lead?.id })).toEqual(['lead.created']);
+    expect(await auditActions({ targetId: lead?.id })).toEqual([
+      'lead.created',
+      'lead.auto_assigned',
+    ]);
   });
 
   it('stores phones normalized, one primary, with a suspicious flag', async () => {
@@ -226,6 +229,7 @@ describe('deduplication', () => {
     expect(notes).toHaveLength(1);
     expect(await auditActions({ targetId: first.lead?.id })).toEqual([
       'lead.created',
+      'lead.auto_assigned',
       'lead.duplicate_merged',
     ]);
   });

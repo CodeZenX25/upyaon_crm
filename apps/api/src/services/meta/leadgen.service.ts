@@ -14,7 +14,7 @@ import { MetaFormModel } from '../../models/meta-form.model';
 import type { MetaFormDoc } from '../../models/meta-form.model';
 import { WebhookEventModel } from '../../models/webhook-event.model';
 import type { WebhookEventDoc } from '../../models/webhook-event.model';
-import { pickAssignee } from '../assignment.service';
+import { decideOwner } from '../assignment-engine';
 import { metaImportKey } from '../lead-merge';
 import { createLeadCore } from '../lead.service';
 import { findConnection, markTokenInvalid, tokenOf } from './connection.service';
@@ -272,10 +272,8 @@ export async function processLeadgenJob(leadgenId: string): Promise<void> {
     {
       note: mapped.note,
       external: mapped.external,
-      resolveOwner: async () => {
-        const picked = await pickAssignee({ source: 'meta_lead_ad', projectInterestIds: [] });
-        return picked ? { ownerId: picked.ownerId, teamId: picked.teamId, via: picked.via } : null;
-      },
+      resolveOwner: () =>
+        decideOwner({ source: 'meta_lead_ad', projectInterestIds: [] }, mapped.body.attribution),
     },
   );
   await finish(leadgenId, 'processed', new Types.ObjectId(leadId));
