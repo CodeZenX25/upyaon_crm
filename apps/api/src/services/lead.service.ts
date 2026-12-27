@@ -39,8 +39,8 @@ import { leadScopeFilter, loadLead } from './lead-access';
 import type { LeadRow } from './lead-access';
 import { leadDestinations, isMetaLead } from './lead-events';
 import { toAttribution, toLead, toStageHistory } from './lead-mapper';
-import { buildTouch, mergeDuplicateSubmission } from './lead-merge';
-import type { CaptureCaller } from './lead-merge';
+import { buildTouch, mergeDuplicateSubmission, metaImportKey } from './lead-merge';
+import type { CaptureCaller, ExternalLead } from './lead-merge';
 import { getPipelineConfig } from './pipeline.service';
 
 const STAGES = [
@@ -188,6 +188,8 @@ export interface CreateLeadCoreOptions {
   resolveOwner: () => Promise<OwnerChoice | null>;
   /** Free text from the person (a form message), kept as a note on the lead. */
   note?: string | null;
+  /** Set for a lead that comes from Meta: its id, its own time and the unmapped answers. */
+  external?: ExternalLead;
 }
 
 /**
@@ -201,9 +203,14 @@ export async function createLead(
   meta: RequestMeta,
 ): Promise<CreateLeadResult> {
   requirePermission(actor, 'lead:create');
-  return createLeadCore({ actorId: actor.id, viewer: actor }, input, meta, {
-    resolveOwner: () => chooseOwner(actor, input),
-  });
+  // leadId stays inside: the caller may not be allowed to know which lead it was merged into.
+  const { lead, duplicate } = await createLeadCore(
+    { actorId: actor.id, viewer: actor },
+    input,
+    meta,
+    { resolveOwner: () => chooseOwner(actor, input) },
+  );
+  return { lead, duplicate };
 }
 
 /**
@@ -215,7 +222,8 @@ export async function createLeadCore(
   input: CreateLeadBody,
   meta: RequestMeta,
   options: CreateLeadCoreOptions,
-): Promise<CreateLeadResult> {
+): Promise<CreateLeadResult & { leadId: string }> {
+  const { external } = options;
   const keys = input.phones.map((p) => p.e164);
   const primary = input.phones.find((p) => p.primary) ?? input.phones[0];
   if (!primary) throw new ValidationError('At least one phone is required');
@@ -225,8 +233,9 @@ export async function createLeadCore(
     if (existing) {
       const merged = await mergeDuplicateSubmission(who, existing._id, input, meta, {
         note: options.note ?? null,
+        ...(external ? { external } : {}),
       });
-      if (merged) return { lead: merged.lead, duplicate: true };
+      if (merged) return { ...merged, duplicate: true };
       continue; // the lead disappeared or was merged while we looked: start over
     }
 
@@ -234,6 +243,7 @@ export async function createLeadCore(
     try {
       return await withTransaction(async (tx) => {
         const now = new Date();
+        const at = external?.occurredAt ?? now;
         const [lead] = await LeadModel.create(
           [
             {
@@ -268,18 +278,26 @@ export async function createLeadCore(
                 ? {
                     marketing: input.consent.marketing ?? false,
                     whatsapp: input.consent.whatsapp ?? false,
-                    timestamp: now,
+                    timestamp: at,
                     source: input.consent.source ?? null,
                   }
                 : { marketing: false, whatsapp: false, timestamp: null, source: null },
               nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
               createdBy: who.actorId ? oid(who.actorId) : null,
+              ...(external
+                ? {
+                    metaLeadId: external.metaLeadId,
+                    importKeys: [metaImportKey(external.metaLeadId)],
+                    customFields: external.customFields,
+                    createdAt: external.occurredAt,
+                  }
+                : {}),
             },
           ],
           { session: tx.session, ordered: true },
         );
         if (!lead) throw new Error('lead not created');
-        const touch = buildTouch(input.source, input.attribution, now);
+        const touch = buildTouch(input.source, input.attribution, at);
         await LeadAttributionModel.create(
           [{ leadId: lead._id, firstTouch: touch, lastTouch: touch, touchpoints: [touch] }],
           { session: tx.session, ordered: true },
@@ -345,7 +363,11 @@ export async function createLeadCore(
             }),
           },
         );
-        return { lead: who.viewer ? toLead(lead) : null, duplicate: false };
+        return {
+          lead: who.viewer ? toLead(lead) : null,
+          leadId: String(lead._id),
+          duplicate: false,
+        };
       });
     } catch (err) {
       if (isDuplicateKeyError(err)) continue; // lost the race: the winner exists now, merge into it

@@ -15,6 +15,7 @@ import { baseSchemaOptions } from '../lib/base-schema';
  * Indexes:
  *  - { status, nextAttemptAt }          worker claim query for pending events
  *  - { status, lockedUntil }            worker reclaim of events whose lock expired (crash)
+ *  - { destination, status, updatedAt }  failed jobs of one integration, newest first
  *  - { dedupeKey } UNIQUE               the same event is never enqueued twice
  *  - { aggregateType, aggregateId }     "what was sent for lead X?"
  *  - { processedAt } partial TTL        finished events are deleted after the retention period
@@ -41,6 +42,7 @@ const outboxEventSchema = new Schema<OutboxEventFields>(
 );
 outboxEventSchema.index({ status: 1, nextAttemptAt: 1 });
 outboxEventSchema.index({ status: 1, lockedUntil: 1 });
+outboxEventSchema.index({ destination: 1, status: 1, updatedAt: -1 });
 outboxEventSchema.index({ dedupeKey: 1 }, { unique: true });
 outboxEventSchema.index({ aggregateType: 1, aggregateId: 1 });
 outboxEventSchema.index(

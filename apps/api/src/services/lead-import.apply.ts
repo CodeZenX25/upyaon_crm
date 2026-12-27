@@ -13,7 +13,7 @@ import type { Assignee } from './assignment.service';
 import type { RequestMeta } from './audit.service';
 import { leadDestinations } from './lead-events';
 import { hasAdData } from './lead-import.plan';
-import { fillGaps } from './lead-merge';
+import { addCustom, fillGaps } from './lead-merge';
 
 export interface ImportContext {
   body: LeadImportBody;
@@ -165,17 +165,6 @@ export async function createLeads(
     }
     return new Map(built.map((b) => [b.row.row, b.doc._id]));
   });
-}
-
-/** Keep what the lead has; a different value under the same name goes to "name (2)". */
-function addCustom(current: Record<string, string>, extra: Record<string, string>) {
-  const out: Record<string, string> = { ...current };
-  for (const [name, value] of Object.entries(extra)) {
-    let key = name;
-    for (let n = 2; key in out && out[key] !== value; n++) key = `${name} (${n})`;
-    out[key] = value;
-  }
-  return out;
 }
 
 const isBare = (t: TouchDoc) => !hasAdData(t) && !t.utmSource && !t.utmCampaign && !t.fbclid;

@@ -14,13 +14,23 @@ export async function readLimitedText(
   maxBytes: number,
   allowedTypes: readonly string[],
 ): Promise<string> {
+  const bytes = await readLimitedBytes(req, maxBytes, allowedTypes);
+  return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+}
+
+/** Same, but the exact bytes that were sent (needed to check a signature). */
+export async function readLimitedBytes(
+  req: Request,
+  maxBytes: number,
+  allowedTypes: readonly string[],
+): Promise<Buffer> {
   const type = (req.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
   if (!allowedTypes.includes(type))
     throw new BadRequestError(`Content-Type must be one of: ${allowedTypes.join(', ')}`);
 
   const declared = Number(req.headers.get('content-length') ?? 0);
   if (declared > maxBytes) throw tooLarge();
-  if (!req.body) return '';
+  if (!req.body) return Buffer.alloc(0);
 
   const reader = req.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -35,5 +45,5 @@ export async function readLimitedText(
     }
     chunks.push(value);
   }
-  return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks);
 }

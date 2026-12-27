@@ -357,6 +357,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@re-crm/api':
+        specifier: workspace:*
+        version: link:../api
       '@re-crm/shared':
         specifier: workspace:*
         version: link:../../packages/shared

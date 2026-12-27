@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -19,6 +20,10 @@ const OriginSchema = z.string().refine((v) => {
     return false;
   }
 }, 'must be an exact origin like https://app.example.com (no wildcard, no path)');
+
+/** An optional setting; an empty value in .env counts as not set. */
+const optionalEnv = <S extends z.ZodType>(schema: S) =>
+  z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 
 export const ApiEnvSchema = z
   .object({
@@ -78,6 +83,37 @@ export const ApiEnvSchema = z
     PUBLIC_FORM_MAX_BODY_BYTES: intEnv(20_480, 1024, 1_048_576),
     /** How long a submission id is remembered, so a replay is recognised. */
     PUBLIC_FORM_REPLAY_TTL_HOURS: intEnv(24, 1, 720),
+
+    // --- Meta Lead Ads (optional as a group: without it the integration reports "not set up") ---
+    /** 32 random bytes, base64. Encrypts access tokens at rest (AES-256-GCM). */
+    SECRETS_ENCRYPTION_KEY: optionalEnv(
+      z.string().refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64'),
+    ),
+    /** App secret from the Meta app dashboard: checks webhook signatures. */
+    META_APP_SECRET: optionalEnv(z.string().min(16)),
+    /** Any long random text; the same value is typed into the Meta webhook settings. */
+    META_WEBHOOK_VERIFY_TOKEN: optionalEnv(z.string().min(16)),
+    /** Like "v27.0". No default on purpose: choose it from Meta's current changelog. */
+    META_GRAPH_API_VERSION: optionalEnv(z.string().regex(/^v\d+\.\d+$/, 'must look like v27.0')),
+    META_GRAPH_BASE_URL: z
+      .url()
+      .default('https://graph.facebook.com')
+      .refine(
+        (v) => /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(v),
+        'must use https (tokens are sent to it)',
+      ),
+    /** Fields requested for each lead. */
+    META_LEAD_FIELDS: z
+      .string()
+      .regex(/^[a-z_]+(,[a-z_]+)*$/)
+      .default(
+        'id,created_time,ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,form_id,is_organic,platform,field_data,custom_disclaimer_responses',
+      ),
+    META_GRAPH_TIMEOUT_MS: intEnv(10_000, 500, 20_000),
+    META_RECONCILE_INTERVAL_HOURS: intEnv(24, 1, 168),
+    /** How far back a reconciliation looks (further if earlier runs were missed). */
+    META_RECONCILE_LOOKBACK_HOURS: intEnv(72, 2, 2160),
+    META_TOKEN_WARNING_DAYS: intEnv(14, 1, 60),
   })
   .superRefine((env, ctx) => {
     if (env.COOKIE_SAMESITE === 'none' && !env.COOKIE_SECURE)
@@ -130,6 +166,18 @@ export function getConfig(): ApiConfig {
     loadRootEnv();
     cached = loadApiConfig();
   }
+  return cached;
+}
+/**
+ * For the worker, which runs the same services as the api. It never signs or checks access tokens,
+ * so it must not need the signing key: a throwaway one satisfies the schema.
+ */
+export function loadConfigForWorker(): ApiConfig {
+  loadRootEnv();
+  cached = loadApiConfig({
+    ...process.env,
+    JWT_ACCESS_SECRET: randomBytes(48).toString('base64url'),
+  });
   return cached;
 }
 export function resetConfigCache(): void {

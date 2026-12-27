@@ -15,6 +15,17 @@ export function resetPasswordEmail(to: string, token: string): EmailMessage {
   };
 }
 
+export function tokenAlertEmail(to: string, pageName: string, invalid: boolean): EmailMessage {
+  const url = `${getConfig().APP_URL.replace(/\/$/, '')}/integrations/meta`;
+  return {
+    to,
+    subject: invalid ? 'Action needed: Meta leads have stopped' : 'Meta access expires soon',
+    text: invalid
+      ? `The CRM can no longer read leads from the Facebook page "${pageName}".\nConnect the page again with a new access token:\n${url}\n\nLeads that arrive meanwhile are kept and imported after that.`
+      : `The access token for the Facebook page "${pageName}" expires soon.\nConnect the page again with a new token so no leads are delayed:\n${url}`,
+  };
+}
+
 export function inviteEmail(to: string, name: string, token: string): EmailMessage {
   return {
     to,

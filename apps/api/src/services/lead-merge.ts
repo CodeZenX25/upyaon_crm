@@ -132,20 +132,44 @@ export function buildTouch(
   return { ...(attribution ?? {}), at, source };
 }
 
+/**
+ * Add a touch in time order. Events can arrive late or out of order, so first/last touch follow the
+ * time of the touch, not the time it was stored. Call it in a transaction that also writes the lead:
+ * that write makes concurrent callers take turns.
+ */
 export async function pushTouch(
   leadId: Types.ObjectId,
   touch: TouchDoc,
   session: ClientSession,
 ): Promise<void> {
+  const doc = await LeadAttributionModel.findOne({ leadId }).session(session).lean();
+  const touchpoints = [...(doc?.touchpoints ?? []), touch].sort(
+    (a, b) => a.at.getTime() - b.at.getTime(),
+  );
+  const first = doc?.firstTouch;
+  const last = doc?.lastTouch;
   await LeadAttributionModel.updateOne(
     { leadId },
     {
-      $setOnInsert: { firstTouch: touch },
-      $set: { lastTouch: touch },
-      $push: { touchpoints: { $each: [touch], $slice: -MAX_TOUCHPOINTS } },
+      $set: {
+        firstTouch: first && first.at <= touch.at ? first : touch,
+        lastTouch: last && last.at > touch.at ? last : touch,
+        touchpoints: touchpoints.slice(-MAX_TOUCHPOINTS),
+      },
     },
     { upsert: true, session },
   );
+}
+
+/** Keep what the lead has; a different value under the same name goes to "name (2)". */
+export function addCustom(current: Record<string, string>, extra: Record<string, string>) {
+  const out: Record<string, string> = { ...current };
+  for (const [name, value] of Object.entries(extra)) {
+    let key = name;
+    for (let n = 2; key in out && out[key] !== value; n++) key = `${name} (${n})`;
+    out[key] = value;
+  }
+  return out;
 }
 
 /**
@@ -162,7 +186,18 @@ export interface CaptureCaller {
   viewer: Actor | null;
 }
 
+/** What an external lead system knows about a lead besides the form fields. */
+export interface ExternalLead {
+  metaLeadId: string;
+  /** When the person sent the form, which can be long before it is processed. */
+  occurredAt: Date;
+  /** Answers that are not lead fields. */
+  customFields: Record<string, string>;
+}
+export const metaImportKey = (metaLeadId: string): string => `meta:${metaLeadId}`;
+
 export interface MergeOptions {
+  external?: ExternalLead;
   /** Free text the person wrote (a form's message). Stored as an escaped-on-render note. */
   note?: string | null;
   /** Audit this merge. Imports pass false and write one audit entry for the whole batch. */
@@ -175,13 +210,28 @@ export async function mergeDuplicateSubmission(
   input: CreateLeadBody,
   meta: RequestMeta,
   opts: MergeOptions = {},
-): Promise<{ lead: Lead | null } | null> {
+): Promise<{ lead: Lead | null; leadId: string } | null> {
   return withTransaction(async (tx) => {
     const target = await LeadModel.findOne({ _id: existingId, mergedInto: null }).session(
       tx.session,
     );
     if (!target) return null;
     const now = new Date();
+    const ext = opts.external;
+    const at = ext?.occurredAt ?? now;
+    const visible = (lead: LeadDoc & { _id: Types.ObjectId }) => ({
+      // The caller may not be allowed to see this lead (it belongs to someone else). Then the
+      // merge still happened, but nothing about the lead is revealed.
+      lead: who.viewer && canAccessLead(who.viewer, lead) ? toLead(lead) : null,
+      leadId: String(lead._id),
+    });
+    // The same external lead was already stored (a second delivery running at the same moment).
+    if (
+      ext &&
+      (target.metaLeadId === ext.metaLeadId ||
+        target.importKeys.includes(metaImportKey(ext.metaLeadId)))
+    )
+      return visible(target);
 
     const set = fillGaps(target, {
       phones: input.phones,
@@ -198,22 +248,35 @@ export async function mergeDuplicateSubmission(
       sourceDetail: input.sourceDetail,
     });
     // The newest explicit consent statement wins, field by field.
-    if (input.consent) {
+    if (input.consent && !(target.consent.timestamp && target.consent.timestamp > at)) {
       set['consent.marketing'] = input.consent.marketing ?? target.consent.marketing;
       set['consent.whatsapp'] = input.consent.whatsapp ?? target.consent.whatsapp;
-      set['consent.timestamp'] = now;
+      set['consent.timestamp'] = at;
       set['consent.source'] = input.consent.source ?? target.consent.source;
     }
     set.lastActivityAt = now;
+    if (ext) {
+      set.customFields = addCustom(target.customFields ?? {}, ext.customFields);
+      if (!target.metaLeadId) {
+        const taken = await LeadModel.exists({ metaLeadId: ext.metaLeadId })
+          .setOptions({ withDeleted: true })
+          .session(tx.session);
+        if (!taken) set.metaLeadId = ext.metaLeadId;
+      }
+    }
 
     const updated = await LeadModel.findOneAndUpdate(
       { _id: target._id },
-      { $set: set, $inc: { duplicateCount: 1 } },
+      {
+        $set: set,
+        $inc: { duplicateCount: 1 },
+        ...(ext ? { $addToSet: { importKeys: metaImportKey(ext.metaLeadId) } } : {}),
+      },
       { returnDocument: 'after', session: tx.session },
     );
     if (!updated) return null;
 
-    await pushTouch(target._id, buildTouch(input.source, input.attribution, now), tx.session);
+    await pushTouch(target._id, buildTouch(input.source, input.attribution, at), tx.session);
     await LeadActivityModel.create(
       [
         {
@@ -251,9 +314,7 @@ export async function mergeDuplicateSubmission(
         meta,
         tx.session,
       );
-    // The caller may not be allowed to see this lead (it belongs to someone else). Then the
-    // merge still happened, but nothing about the lead is revealed.
-    return { lead: who.viewer && canAccessLead(who.viewer, updated) ? toLead(updated) : null };
+    return visible(updated);
   });
 }
 

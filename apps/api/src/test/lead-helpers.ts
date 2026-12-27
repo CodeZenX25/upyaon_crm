@@ -15,6 +15,10 @@ import { LeadFormSubmissionModel } from '../models/lead-form-submission.model';
 import { LeadImportBatchModel } from '../models/lead-import-batch.model';
 import { LeadImportTemplateModel } from '../models/lead-import-template.model';
 import { LeadModel } from '../models/lead.model';
+import { MetaConnectionModel } from '../models/meta-connection.model';
+import { MetaFormModel } from '../models/meta-form.model';
+import { MetaSyncRunModel } from '../models/meta-sync-run.model';
+import { WebhookEventModel } from '../models/webhook-event.model';
 import { OutboxEventModel } from '../models/outbox-event.model';
 import { StageHistoryModel } from '../models/stage-history.model';
 import { actorOf, clearAuthData, initModels, makeUser } from './auth-helpers';
@@ -36,6 +40,10 @@ export async function initLeadModels(): Promise<void> {
       LeadFormSubmissionModel,
       LeadImportBatchModel,
       LeadImportTemplateModel,
+      MetaConnectionModel,
+      MetaFormModel,
+      MetaSyncRunModel,
+      WebhookEventModel,
     ].map((m) => m.init()),
   );
 }
@@ -56,6 +64,10 @@ export async function clearLeadData(): Promise<void> {
     LeadFormSubmissionModel.collection.deleteMany({}),
     LeadImportBatchModel.collection.deleteMany({}),
     LeadImportTemplateModel.collection.deleteMany({}),
+    MetaConnectionModel.collection.deleteMany({}),
+    MetaFormModel.collection.deleteMany({}),
+    MetaSyncRunModel.collection.deleteMany({}),
+    WebhookEventModel.collection.deleteMany({}),
   ]);
 }
 
