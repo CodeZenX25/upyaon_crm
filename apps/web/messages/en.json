@@ -35,7 +35,8 @@
     "leadForms": "Lead forms",
     "importLeads": "Import leads",
     "leads": "Leads",
-    "metaLeads": "Meta lead ads"
+    "metaLeads": "Meta lead ads",
+    "assignment": "Assignment"
   },
   "topbar": {
     "userMenu": "Account menu",
@@ -175,6 +176,17 @@
       "updated": "User updated",
       "deactivated": "User deactivated",
       "reactivated": "User reactivated"
+    },
+    "leave": {
+      "badge": "On leave until {date}",
+      "row": "Set leave for {name}",
+      "title": "Leave for {name}",
+      "body": "While someone is on leave they get no automatic leads. People can still give them a lead by hand.",
+      "lastDay": "Last day of leave",
+      "invalid": "Choose today or a later day.",
+      "end": "End leave now",
+      "saved": "Leave saved",
+      "ended": "Leave ended"
     }
   },
   "table": {
@@ -985,5 +997,151 @@
       "soon": "The Meta access token of {name} expires on {date}. Replace it before then, or leads will stop arriving.",
       "open": "Open Meta lead ads"
     }
+  },
+  "assignment": {
+    "title": "Lead assignment",
+    "description": "Send the leads of an ad, ad set, campaign or form to one agent. The most specific source wins: ad, then ad set, then campaign, then form. Other leads follow the general rules.",
+    "create": "New rule",
+    "switchedOff": "Automatic assignment is switched off, so these rules do nothing. An administrator can switch it on.",
+    "emptyTitle": "No rules yet",
+    "emptyBody": "Create a rule to send the leads of one source to one agent.",
+    "type": {
+      "AD": "Ad",
+      "ADSET": "Ad set",
+      "CAMPAIGN": "Campaign",
+      "FORM": "Form"
+    },
+    "fallback": {
+      "ROUND_ROBIN": "Share within the team",
+      "MANAGER": "Give to the sales manager",
+      "UNASSIGNED": "Leave unassigned"
+    },
+    "agentState": {
+      "on_leave": "On leave",
+      "unavailable": "Cannot take leads"
+    },
+    "columns": {
+      "type": "Source type",
+      "source": "Source",
+      "campaign": "Campaign",
+      "agent": "Agent",
+      "fallback": "If away",
+      "priority": "Priority",
+      "state": "State",
+      "leads": "Leads",
+      "unassigned": "Unassigned",
+      "lastLead": "Last lead",
+      "qualified": "Qualified",
+      "siteVisits": "Site visits"
+    },
+    "state": {
+      "on": "On",
+      "off": "Off",
+      "enable": "Turn on",
+      "disable": "Turn off",
+      "between": "{from} to {to}",
+      "from": "From {date}",
+      "until": "Until {date}"
+    },
+    "row": {
+      "enable": "Turn on the rule for {name}",
+      "disable": "Turn off the rule for {name}",
+      "edit": "Edit the rule for {name}",
+      "delete": "Delete the rule for {name}"
+    },
+    "agent": {
+      "label": "Agent",
+      "choose": "Choose an agent",
+      "loading": "Loading agents…",
+      "none": "There is no active agent you can choose.",
+      "loadError": "The agents could not be loaded.",
+      "required": "Choose an agent.",
+      "otherTeam": "Agent in another team",
+      "onLeave": "{name} (on leave)"
+    },
+    "form": {
+      "createTitle": "New rule",
+      "editTitle": "Edit rule",
+      "body": "New leads from this source go to the agent. Leads that already have an owner do not change.",
+      "matchType": "Source type",
+      "source": "Source",
+      "chooseSource": "Choose a source",
+      "sourceRequired": "Choose a source.",
+      "sourcesError": "The list could not be loaded. Enter the ID instead.",
+      "byHand": "Enter an ID",
+      "id": "ID",
+      "idHint": "The number from Meta Ads Manager, or the key of a website form.",
+      "idInvalid": "Enter a Meta ID (digits only). For a form, a website form key also works.",
+      "name": "Name to show",
+      "fallback": "If the agent is away",
+      "fallbackHint": "Used when the agent is on leave or deactivated. The sales manager is told.",
+      "from": "Valid from",
+      "to": "Valid until",
+      "datesInvalid": "The end must be after the start.",
+      "priority": "Priority",
+      "priorityHint": "Only matters when two rules name the same source. The lowest number wins.",
+      "priorityInvalid": "Enter a whole number from 1 to 1000.",
+      "active": "The rule is on"
+    },
+    "existing": {
+      "open": "Assign waiting leads",
+      "openOne": "Assign waiting leads of {name}",
+      "title": "Assign waiting leads",
+      "body": "Give the open leads of {name} that have no owner to one agent.",
+      "check": "Count the leads",
+      "count": "{count, plural, =0 {No leads are waiting. There is nothing to assign.} one {# lead will go to {name}.} other {# leads will go to {name}.}}",
+      "confirm": "{count, plural, one {Assign # lead} other {Assign # leads}}",
+      "done": "{count, plural, one {# lead assigned} other {# leads assigned}}"
+    },
+    "unmatched": {
+      "title": "Unmatched sources",
+      "body": "Ads and forms that sent new leads but have no rule that is on.",
+      "create": "Create rule",
+      "createOne": "Create rule for {name}",
+      "emptyTitle": "Every source has a rule",
+      "emptyBody": "No ad or form without a rule sent leads in this period."
+    },
+    "breakdown": {
+      "title": "Results per agent and ad source",
+      "body": "New leads of the period by their current owner. Only leads whose source is known are counted.",
+      "by": "Group by",
+      "nobody": "Unassigned",
+      "emptyTitle": "No leads to show",
+      "emptyBody": "Leads from ads and forms appear here."
+    },
+    "period": "Period",
+    "lastDays": "{days, plural, one {Last day} other {Last # days}}",
+    "delete": {
+      "title": "Delete this rule?",
+      "body": "New leads from {name} will follow the other rules. Leads that were already assigned stay with their owner.",
+      "confirm": "Delete rule"
+    },
+    "toast": {
+      "saved": "Rule saved",
+      "enabled": "Rule turned on",
+      "disabled": "Rule turned off",
+      "deleted": "Rule deleted"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "what": "What happened",
+    "when": "When",
+    "state": "State",
+    "read": "Read",
+    "unread": "New",
+    "markAll": "Mark all as read",
+    "emptyTitle": "No notifications",
+    "emptyBody": "You will be told here when you get a new lead.",
+    "someone": "The agent",
+    "from": "Source: {source}",
+    "assigned": "{count, plural, one {You have a new lead} other {You have # new leads}}",
+    "fallback": {
+      "ROUND_ROBIN": "{agent} is away. {count, plural, one {# lead was} other {# leads were}} shared within the team.",
+      "MANAGER": "{agent} is away. {count, plural, one {# lead was} other {# leads were}} given to the sales manager.",
+      "UNASSIGNED": "{agent} is away. {count, plural, one {# lead is} other {# leads are}} waiting without an owner."
+    },
+    "openUnread": "Notifications, {count} unread"
   }
 }

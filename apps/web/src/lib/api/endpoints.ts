@@ -1,11 +1,15 @@
 import { z } from 'zod';
 import {
   ActivitySchema,
+  AgentSourceRowSchema,
+  AssignExistingResultSchema,
+  AssignmentConfigSchema,
   AuthSessionSchema,
   BlockSchema,
   FormSnippetsSchema,
   ImportResultSchema,
   InventoryStatsSchema,
+  KnownSourceSchema,
   LeadDetailSchema,
   LeadFormSchema,
   LeadImportSummarySchema,
@@ -16,10 +20,14 @@ import {
   MetaFormSchema,
   MetaHealthSchema,
   MetaRetryResultSchema,
+  NotificationListSchema,
   ProjectSchema,
   PublicUserSchema,
+  SourceRuleSchema,
   UnitSchema,
+  UnmatchedSourceSchema,
   paginatedSchema,
+  type AssignExistingBody,
   type AssignRolesBody,
   type ChangeUnitStatusBody,
   type ConnectMetaPageBody,
@@ -35,9 +43,13 @@ import {
   type UpdateLeadFormBody,
   type LoginBody,
   type ResetPasswordBody,
+  type SetLeaveBody,
+  type SourceMatchType,
+  type SourceRuleInput,
   type UpdateBlockBody,
   type UpdateMetaFormBody,
   type UpdateProjectBody,
+  type UpdateSourceRuleBody,
   type UpdateUnitBody,
   type UpdateUserBody,
 } from '@re-crm/shared';
@@ -54,6 +66,16 @@ const LeadListSchema = paginatedSchema(LeadSchema);
 const ActivityListSchema = paginatedSchema(ActivitySchema);
 const MetaFailedJobListSchema = paginatedSchema(MetaFailedJobSchema);
 const MetaFormListSchema = paginatedSchema(MetaFormSchema);
+const SourceRuleListSchema = paginatedSchema(SourceRuleSchema);
+const UnmatchedListSchema = paginatedSchema(UnmatchedSourceSchema);
+const AgentSourceListSchema = paginatedSchema(AgentSourceRowSchema);
+
+interface PageQuery {
+  page: number;
+  pageSize: number;
+  sort?: string;
+}
+const paging = (q: PageQuery) => ({ page: q.page, pageSize: q.pageSize, sort: q.sort });
 export type ProjectList = z.infer<typeof ProjectListSchema>;
 export type UnitList = z.infer<typeof UnitListSchema>;
 
@@ -137,6 +159,9 @@ export function createApi(client: ApiClient) {
       client.request(`/api/users/${id}/deactivate`, { method: 'POST', schema: PublicUserSchema }),
     reactivateUser: (id: string) =>
       client.request(`/api/users/${id}/reactivate`, { method: 'POST', schema: PublicUserSchema }),
+
+    setLeave: (id: string, body: SetLeaveBody) =>
+      client.request(`/api/users/${id}/leave`, { method: 'PUT', body, schema: PublicUserSchema }),
 
     // ---- inventory ---------------------------------------------------------------------------
     listProjects: (q: ProjectListQuery, signal?: AbortSignal) => {
@@ -300,6 +325,61 @@ export function createApi(client: ApiClient) {
         body,
         schema: MetaFormSchema,
       }),
+    // ---- source rules, reports, notifications ------------------------------------------------
+    assignmentConfig: (signal?: AbortSignal) =>
+      client.request('/api/assignment-rules', { schema: AssignmentConfigSchema, signal }),
+    listSourceRules: (q: PageQuery & { matchType?: string }, signal?: AbortSignal) =>
+      client.request('/api/source-rules', {
+        query: { ...paging(q), 'filter[matchType]': q.matchType || undefined },
+        schema: SourceRuleListSchema,
+        signal,
+      }),
+    createSourceRule: (body: SourceRuleInput) =>
+      client.request('/api/source-rules', { method: 'POST', body, schema: SourceRuleSchema }),
+    updateSourceRule: (id: string, body: UpdateSourceRuleBody) =>
+      client.request(`/api/source-rules/${id}`, {
+        method: 'PATCH',
+        body,
+        schema: SourceRuleSchema,
+      }),
+    deleteSourceRule: (id: string) =>
+      client.request(`/api/source-rules/${id}`, { method: 'DELETE' }),
+    listKnownSources: (matchType: SourceMatchType, signal?: AbortSignal) =>
+      client.request('/api/source-rules/sources', {
+        query: { matchType },
+        schema: z.array(KnownSourceSchema),
+        signal,
+      }),
+    listUnmatchedSources: (q: PageQuery & { days: string }, signal?: AbortSignal) =>
+      client.request('/api/source-rules/unmatched', {
+        query: { ...paging(q), days: q.days },
+        schema: UnmatchedListSchema,
+        signal,
+      }),
+    /** `dryRun` only counts. */
+    assignExistingLeads: (body: AssignExistingBody) =>
+      client.request('/api/source-rules/assign-existing', {
+        method: 'POST',
+        body,
+        schema: AssignExistingResultSchema,
+      }),
+    agentSourceReport: (
+      q: PageQuery & { days: string; by: SourceMatchType },
+      signal?: AbortSignal,
+    ) =>
+      client.request('/api/reports/agent-sources', {
+        query: { ...paging(q), days: q.days, by: q.by },
+        schema: AgentSourceListSchema,
+        signal,
+      }),
+    listNotifications: (q: PageQuery, signal?: AbortSignal) =>
+      client.request('/api/notifications', {
+        query: paging(q),
+        schema: NotificationListSchema,
+        signal,
+      }),
+    markNotificationsRead: (ids?: string[]) =>
+      client.request('/api/notifications/read', { method: 'POST', body: ids ? { ids } : {} }),
     inventoryStats: (projectId?: string, signal?: AbortSignal) =>
       client.request('/api/inventory/stats', {
         query: { projectId },

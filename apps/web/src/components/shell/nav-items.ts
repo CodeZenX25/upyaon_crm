@@ -3,6 +3,7 @@ import {
   FileInput,
   LayoutDashboard,
   Plug,
+  Split,
   Upload,
   UserRound,
   Users,
@@ -15,7 +16,14 @@ export interface NavItem {
   href: string;
   /** Key in the "nav" translation namespace. */
   labelKey:
-    'dashboard' | 'leads' | 'projects' | 'leadForms' | 'importLeads' | 'metaLeads' | 'users';
+    | 'dashboard'
+    | 'leads'
+    | 'projects'
+    | 'leadForms'
+    | 'importLeads'
+    | 'metaLeads'
+    | 'assignment'
+    | 'users';
   icon: LucideIcon;
   /** Hidden from people whose roles lack this permission. */
   permission?: Permission;
@@ -52,6 +60,13 @@ export const NAV_ITEMS: readonly NavItem[] = [
     labelKey: 'metaLeads',
     icon: Plug,
     permission: 'campaign:read',
+  },
+  {
+    id: 'assignment',
+    href: '/assignment',
+    labelKey: 'assignment',
+    icon: Split,
+    permission: 'lead:assign',
   },
   { id: 'users', href: '/admin/users', labelKey: 'users', icon: Users, permission: 'user:read' },
 ];

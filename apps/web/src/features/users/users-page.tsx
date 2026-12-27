@@ -1,6 +1,6 @@
 'use client';
 
-import { Pencil, UserCheck, UserPlus, UserX } from 'lucide-react';
+import { CalendarOff, Pencil, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -14,6 +14,7 @@ import { Button } from '../../components/ui/button';
 import { Label } from '../../components/ui/label';
 import { Select } from '../../components/ui/select';
 import { useErrorMessage } from '../../lib/use-error-message';
+import { LeaveDialog } from './leave-dialog';
 import { UserFormDialog } from './user-form-dialog';
 
 interface UserFilters {
@@ -50,6 +51,7 @@ export function UsersPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<PublicUser | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [leaveTarget, setLeaveTarget] = useState<PublicUser | null>(null);
   const [toggleTarget, setToggleTarget] = useState<PublicUser | null>(null);
 
   const openForm = (user: PublicUser | null) => {
@@ -87,7 +89,18 @@ export function UsersPage() {
     {
       id: 'status',
       header: t('columns.status'),
-      cell: (u) => <Badge tone={STATUS_TONE[u.status]}>{tStatus(u.status)}</Badge>,
+      cell: (u) => (
+        <div className="flex flex-col items-start gap-1">
+          <Badge tone={STATUS_TONE[u.status]}>{tStatus(u.status)}</Badge>
+          {u.onLeaveUntil && (
+            <Badge tone="warning">
+              {t('leave.badge', {
+                date: format.dateTime(new Date(u.onLeaveUntil), { dateStyle: 'medium' }),
+              })}
+            </Badge>
+          )}
+        </div>
+      ),
     },
     {
       id: 'lastLogin',
@@ -115,6 +128,16 @@ export function UsersPage() {
               onClick={() => openForm(u)}
             >
               <Pencil aria-hidden="true" />
+            </Button>
+          )}
+          {can('lead:assign') && u.roles.some((r) => r === 'AGENT' || r === 'SALES_MANAGER') && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('leave.row', { name: u.name })}
+              onClick={() => setLeaveTarget(u)}
+            >
+              <CalendarOff aria-hidden="true" />
             </Button>
           )}
           {can('user:deactivate') && u.id !== me?.id && (
@@ -232,6 +255,14 @@ export function UsersPage() {
         user={editTarget}
         onSaved={table.reload}
       />
+
+      {leaveTarget && (
+        <LeaveDialog
+          user={leaveTarget}
+          onClose={() => setLeaveTarget(null)}
+          onSaved={table.reload}
+        />
+      )}
 
       <ConfirmDialog
         open={toggleTarget !== null}
