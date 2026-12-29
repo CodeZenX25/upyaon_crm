@@ -431,7 +431,7 @@ export function ImportLeadsPage() {
                     {dataRows.slice(0, 3).map((r, ri) => (
                       <tr key={ri}>
                         {headers.map((_, i) => (
-                          <td key={i} className="px-3 py-2 break-all">
+                          <td key={i} className="min-w-32 px-3 py-2 break-words">
                             {r[i] ?? ''}
                           </td>
                         ))}

@@ -139,7 +139,7 @@ test.describe('website lead capture', () => {
       await page.goto('/lead-forms');
       const row = page.getByRole('row', { name: new RegExp(name) });
       await expect(row).toBeVisible({ timeout: 30_000 });
-      await expect(row.getByRole('cell', { name: '1', exact: true })).toBeVisible();
+      await expect(row.getByRole('cell', { name: /^(Submissions )?1$/ })).toBeVisible();
     } finally {
       await site.close();
     }

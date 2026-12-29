@@ -103,7 +103,7 @@ export function LeadFormsPage() {
     {
       id: 'actions',
       header: tCommon('actions'),
-      className: 'w-44',
+      className: 'lg:w-44',
       cell: (f) => (
         <div className="flex gap-1">
           <Button
@@ -205,7 +205,7 @@ export function LeadFormsPage() {
               id="filter-form-status"
               value={table.params.filters.status}
               onChange={(e) => table.setFilters({ status: e.target.value })}
-              className="min-w-40"
+              className="sm:min-w-40"
             >
               <option value="">{tCommon('all')}</option>
               <option value="active">{t('status.active')}</option>

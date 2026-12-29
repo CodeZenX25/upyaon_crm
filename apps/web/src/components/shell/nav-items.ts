@@ -75,6 +75,15 @@ export function visibleNavItems(can: (p: Permission) => boolean): NavItem[] {
   return NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
 }
 
+/** Most entries the phone bottom bar can show with readable labels. */
+const MOBILE_BAR_SLOTS = 5;
+
+/** Splits the items for phones: when they do not all fit, the last slot becomes a "More" button. */
+export function splitMobileNav(items: NavItem[]): { bar: NavItem[]; more: NavItem[] } {
+  if (items.length <= MOBILE_BAR_SLOTS) return { bar: items, more: [] };
+  return { bar: items.slice(0, MOBILE_BAR_SLOTS - 1), more: items.slice(MOBILE_BAR_SLOTS - 1) };
+}
+
 export function isActive(pathname: string, href: string): boolean {
   const under = (h: string) => pathname === h || pathname.startsWith(`${h}/`);
   if (href === '/') return pathname === '/';

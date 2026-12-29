@@ -117,7 +117,7 @@ export function UsersPage() {
     {
       id: 'actions',
       header: tCommon('actions'),
-      className: 'w-28',
+      className: 'lg:w-28',
       cell: (u) => (
         <div className="flex gap-1">
           {can('user:update') && (
@@ -216,7 +216,7 @@ export function UsersPage() {
                 onChange={(e) =>
                   table.setFilters({ ...table.params.filters, status: e.target.value })
                 }
-                className="min-w-40"
+                className="sm:min-w-40"
               >
                 <option value="">{tCommon('all')}</option>
                 {USER_STATUSES.map((s) => (
@@ -234,7 +234,7 @@ export function UsersPage() {
                 onChange={(e) =>
                   table.setFilters({ ...table.params.filters, role: e.target.value })
                 }
-                className="min-w-40"
+                className="sm:min-w-40"
               >
                 <option value="">{tCommon('all')}</option>
                 {ROLES.map((r) => (

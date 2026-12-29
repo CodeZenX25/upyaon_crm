@@ -32,7 +32,7 @@ export function SheetContent({
         {children}
         <DialogPrimitive.Close
           aria-label={t('close')}
-          className="absolute end-3 top-3 rounded-md p-2 text-muted-foreground hover:bg-muted"
+          className="absolute end-1.5 top-1.5 rounded-md p-3 text-muted-foreground hover:bg-muted"
         >
           <X aria-hidden="true" className="size-4" />
         </DialogPrimitive.Close>

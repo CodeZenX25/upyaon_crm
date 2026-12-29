@@ -14,7 +14,7 @@ export function Select({
       <select
         ref={ref}
         className={cn(
-          'min-h-10 w-full appearance-none rounded-md border border-input bg-card ps-3 pe-9 text-sm text-foreground disabled:opacity-60',
+          'min-h-10 w-full appearance-none rounded-md border border-input bg-card ps-3 pe-9 text-base md:text-sm text-foreground disabled:opacity-60',
           className,
         )}
         {...props}

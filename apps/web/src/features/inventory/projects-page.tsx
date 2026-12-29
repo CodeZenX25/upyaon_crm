@@ -153,7 +153,7 @@ export function ProjectsPage() {
     columns.push({
       id: 'actions',
       header: tCommon('actions'),
-      className: 'w-28',
+      className: 'lg:w-28',
       cell: (p) => (
         <div className="flex gap-1">
           <Button
@@ -233,7 +233,7 @@ export function ProjectsPage() {
                 onChange={(e) =>
                   table.setFilters({ ...table.params.filters, status: e.target.value })
                 }
-                className="min-w-40"
+                className="sm:min-w-40"
               >
                 <option value="">{tCommon('all')}</option>
                 {PROJECT_STATUSES.map((s) => (
@@ -251,7 +251,7 @@ export function ProjectsPage() {
                 onChange={(e) =>
                   table.setFilters({ ...table.params.filters, type: e.target.value })
                 }
-                className="min-w-40"
+                className="sm:min-w-40"
               >
                 <option value="">{tCommon('all')}</option>
                 {PROJECT_TYPES.map((s) => (

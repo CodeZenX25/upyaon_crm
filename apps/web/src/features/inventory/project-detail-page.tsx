@@ -115,8 +115,8 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
           {t('detail.back')}
         </Link>
         <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-2xl font-semibold">{p.name}</h1>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-2xl font-semibold break-words">{p.name}</h1>
             <p className="text-muted-foreground">{where}</p>
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="info">{t(`projectType.${p.type}`)}</Badge>
@@ -217,7 +217,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               id="filter-block"
               value={filters.blockId}
               onChange={(e) => table.setFilters({ ...filters, blockId: e.target.value })}
-              className="min-w-40"
+              className="sm:min-w-40"
             >
               <option value="">{tCommon('all')}</option>
               {blocks.map((b) => (
@@ -233,7 +233,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               id="filter-unit-type"
               value={filters.unitType}
               onChange={(e) => table.setFilters({ ...filters, unitType: e.target.value })}
-              className="min-w-40"
+              className="sm:min-w-40"
             >
               <option value="">{tCommon('all')}</option>
               {UNIT_TYPES.map((u) => (

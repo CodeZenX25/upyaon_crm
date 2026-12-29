@@ -24,7 +24,12 @@ export function PeriodSelect({
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{t('period')}</Label>
-      <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="min-w-40">
+      <Select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="sm:min-w-40"
+      >
         {REPORT_DAYS.map((d) => (
           <option key={d} value={d}>
             {t('lastDays', { days: d })}

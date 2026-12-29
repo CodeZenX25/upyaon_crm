@@ -36,7 +36,8 @@
     "importLeads": "লিড ইমপোর্ট",
     "leads": "লিড",
     "metaLeads": "মেটা লিড অ্যাড",
-    "assignment": "লিড বণ্টন"
+    "assignment": "লিড বণ্টন",
+    "more": "আরও"
   },
   "topbar": {
     "userMenu": "অ্যাকাউন্ট মেনু",
@@ -197,7 +198,11 @@
     "next": "পরের পাতা",
     "sortBy": "{column} অনুযায়ী সাজান",
     "sortedAsc": "ঊর্ধ্বক্রমে সাজানো",
-    "sortedDesc": "নিম্নক্রমে সাজানো"
+    "sortedDesc": "নিম্নক্রমে সাজানো",
+    "sort": "সাজান",
+    "sortDefault": "ডিফল্ট ক্রম",
+    "sortAscOption": "{column} (ঊর্ধ্বক্রম)",
+    "sortDescOption": "{column} (অধঃক্রম)"
   },
   "states": {
     "emptyTitle": "এখানে এখনও কিছু নেই",

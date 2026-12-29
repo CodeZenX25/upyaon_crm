@@ -30,7 +30,7 @@ import {
 } from './lead-form-values';
 
 const TEXTAREA =
-  'min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-sm aria-[invalid=true]:border-destructive';
+  'min-h-20 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:text-sm aria-[invalid=true]:border-destructive';
 const CHECKBOX = 'size-4 shrink-0 accent-[var(--primary)]';
 
 /** Create when `form` is null, edit otherwise. Re-mounted per open via `key`. */
