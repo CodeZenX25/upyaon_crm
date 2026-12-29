@@ -83,7 +83,7 @@ function Breakdown() {
               <Label htmlFor="breakdown-by">{t('breakdown.by')}</Label>
               <Select
                 id="breakdown-by"
-                className="min-w-40"
+                className="sm:min-w-40"
                 value={filters.by}
                 onChange={(e) =>
                   table.setFilters({ ...filters, by: e.target.value as SourceMatchType })

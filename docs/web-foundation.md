@@ -30,6 +30,12 @@ Use the tokens, never raw palette colors, so dark mode keeps working. Add new to
 
 - Desktop: sidebar (`md` and up). Mobile: bottom navigation. Both render `NAV_ITEMS` from
   `src/components/shell/nav-items.ts`, so there is one list to edit.
+- The phone bottom bar shows at most five entries. With more, it shows the first four and a "More" sheet with
+  the rest (`splitMobileNav`), so the order of `NAV_ITEMS` decides what is one tap away.
+- `DataTable` shows rows as labelled cards below `lg`, with a "Sort by" list instead of the column headers.
+  The first column is the card's title; give the buttons column the id `actions` so it gets the full width.
+- `e2e/mobile-layout.spec.ts` opens every screen at 320, 390 and 768 px and fails if anything needs sideways
+  scrolling. Add new screens to its `PAGES` list.
 - Add a screen: create `src/app/(app)/<path>/page.tsx`, add a `NAV_ITEMS` entry with the `permission` that
   should see it, and wrap the page in `<RequirePermission permission="...">`.
 - The skip link, landmarks (`nav`, `main`, `header`) and `aria-current="page"` are in `app-shell.tsx`.

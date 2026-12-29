@@ -7,6 +7,7 @@ import { useAuth } from '../../auth/auth-provider';
 import { NotificationBell } from '../../features/notifications/bell';
 import { cn } from '../../lib/utils';
 import { LanguageSwitcher } from './language-switcher';
+import { MobileNav } from './mobile-nav';
 import { isActive, visibleNavItems } from './nav-items';
 import { UserMenu } from './user-menu';
 
@@ -63,37 +64,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex-1 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-8 md:pb-8"
+        >
           {children}
         </main>
       </div>
 
-      {/* Mobile bottom navigation */}
-      <nav
-        aria-label={t('nav.mobile')}
-        className="fixed inset-x-0 bottom-0 z-30 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        <ul className="flex">
-          {items.map(({ id, href, labelKey, icon: Icon }) => {
-            const active = isActive(pathname, href);
-            return (
-              <li key={id} className="flex-1">
-                <Link
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium',
-                    active ? 'text-primary' : 'text-muted-foreground',
-                  )}
-                >
-                  <Icon aria-hidden="true" className="size-5" />
-                  {t(`nav.${labelKey}`)}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <MobileNav items={items} pathname={pathname} />
     </div>
   );
 }

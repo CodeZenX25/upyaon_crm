@@ -194,7 +194,7 @@ export function ProjectFormDialog({
               <textarea
                 {...c}
                 rows={4}
-                className="min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-sm aria-[invalid=true]:border-destructive"
+                className="min-h-24 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:text-sm aria-[invalid=true]:border-destructive"
                 {...register('description')}
               />
             )}

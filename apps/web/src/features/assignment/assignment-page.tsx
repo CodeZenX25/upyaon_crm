@@ -206,7 +206,7 @@ export function AssignmentPage() {
               <Label htmlFor="rule-type">{t('columns.type')}</Label>
               <Select
                 id="rule-type"
-                className="min-w-40"
+                className="sm:min-w-40"
                 value={table.params.filters.matchType}
                 onChange={(e) => table.setFilters({ matchType: e.target.value })}
               >

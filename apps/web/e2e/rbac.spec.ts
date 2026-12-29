@@ -3,8 +3,10 @@ import { ADMIN, AGENT } from './support/accounts';
 import { loginAs } from './support/auth';
 
 test.describe('role-based navigation', () => {
-  test('an ADMIN sees the Users link and can open the page', async ({ page }) => {
+  test('an ADMIN sees the Users link and can open the page', async ({ page, isMobile }) => {
     await loginAs(page, ADMIN);
+    // On phones the later entries are in the "More" sheet.
+    if (isMobile) await page.getByRole('button', { name: 'More' }).click();
     const link = page.getByRole('link', { name: 'Users' });
     await expect(link).toBeVisible();
     await link.click();

@@ -36,7 +36,8 @@
     "importLeads": "Import leads",
     "leads": "Leads",
     "metaLeads": "Meta lead ads",
-    "assignment": "Assignment"
+    "assignment": "Assignment",
+    "more": "More"
   },
   "topbar": {
     "userMenu": "Account menu",
@@ -197,7 +198,11 @@
     "next": "Next page",
     "sortBy": "Sort by {column}",
     "sortedAsc": "sorted ascending",
-    "sortedDesc": "sorted descending"
+    "sortedDesc": "sorted descending",
+    "sort": "Sort by",
+    "sortDefault": "Default order",
+    "sortAscOption": "{column} (ascending)",
+    "sortDescOption": "{column} (descending)"
   },
   "states": {
     "emptyTitle": "Nothing here yet",

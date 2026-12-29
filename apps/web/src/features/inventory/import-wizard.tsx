@@ -321,7 +321,7 @@ function ErrorList({
         aria-label={t('errorsTitle')}
         tabIndex={0}
       >
-        <table className="w-full text-start text-sm">
+        <table className="w-full min-w-[36rem] text-start text-sm">
           <caption className="sr-only">{t('errorsTitle')}</caption>
           <thead className="sticky top-0 border-b bg-muted">
             <tr>
