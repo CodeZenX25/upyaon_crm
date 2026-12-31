@@ -16,7 +16,6 @@ export interface MetaFormDoc {
   /** lead field -> question key */
   mapping: MetaFormMapping;
   reviewed: boolean;
-  consentMarketing: boolean;
   consentWhatsapp: boolean;
   updatedBy: Types.ObjectId | null;
 }
@@ -37,7 +36,6 @@ const schema = createBaseSchema<MetaFormDoc>(
     },
     mapping: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
     reviewed: { type: Boolean, default: false },
-    consentMarketing: { type: Boolean, default: false },
     consentWhatsapp: { type: Boolean, default: false },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
   },

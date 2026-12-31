@@ -66,8 +66,11 @@ page **Meta lead ads** names what is missing.
    give a user token and Meta returns the page's own token, the page token is stored.
 4. **Form questions**: after the first check (about a minute) the page's forms are listed. Open each
    one, check which question fills which lead field, and save.
-5. **Consent**: turn on the two consent switches only if the text of that form asks people to agree.
-   They are off by default. Without consent nothing is sent to Meta or by WhatsApp for that lead.
+5. **Consent**: sending the form is recorded as marketing consent (`consent.marketing`, source
+   `meta_lead_form`, the form id, and Meta's `created_time` as its time). Exception: if the person left
+   a checkbox of the form unticked, no consent is recorded. So every form you connect must tell people
+   what they agree to. Turn on the WhatsApp switch only if the form asks for that too. Without consent
+   nothing is sent to Meta or by WhatsApp for that lead.
 6. **Test** with Meta's Lead Ads Testing Tool **[verify]**. Meta's own dummy leads show up as
    "Ignored (test lead)" and are not added to the CRM. To see a real lead arrive, fill the form with
    a real phone number.
@@ -87,6 +90,11 @@ worker:  daily per page: check the token -> alert ADMINs
   the lead itself keeps `metaLeadId`. A second delivery, a retry or a CSV import of the same lead does
   not create or merge it again.
 - **Order**: events may arrive in any order. First and last touch follow the time the form was sent.
+- **Answers** are stored in `lead.extraAnswers` as `{ key, rawValue, label, value, field }`: `key` and
+  `rawValue` are what Meta sent, `label` and `value` have spaces instead of underscores. `field` names
+  the lead field the answer was read into (timeline, budget, location, flat size), or is null.
+- **Reading answers**: English and Bangla ("৩ মাসের মধ্যে" becomes `within_3_months`, "৫০-৬০ লাখ" a budget
+  range). An answer that cannot be read for certain stays an extra answer; nothing is guessed.
 - **Unknown questions** are kept in the lead's extra information and added to the form's question list.
 - **An unconfirmed form** uses an automatic guess, so no lead waits for the mapping.
 - **Retries**: 8 attempts with growing delays. A rate limit waits as long as Meta asks and does not use up an
@@ -134,6 +142,20 @@ worker:  daily per page: check the token -> alert ADMINs
 
 Token alerts go to every active ADMIN by email, and a warning is shown on their dashboard. **The project
 has no production email provider yet, so in production only the dashboard warning works** until one is added.
+
+### Repair leads imported by an older version
+
+Fixes missing consent and raw answers of leads this import created or added to. Leads from CSV files are
+left alone, and so is any consent, timeline or other value a person entered. It sends nothing to Meta.
+`ADMIN_EMAIL` must name an active ADMIN.
+
+```
+pnpm --filter @re-crm/api meta:backfill                  # dry run: counts and five examples
+pnpm --filter @re-crm/api meta:backfill --confirm-apply  # writes, one audit entry per lead
+```
+
+The old import did not store whether a checkbox was left unticked, so the repair cannot see that. If a
+form has optional checkboxes, check those leads on Meta before you apply.
 
 ## 7. Limits **[verify]**
 

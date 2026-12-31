@@ -47,8 +47,7 @@ export const UpdateMetaFormBodySchema = z.object({
     .refine((m) => new Set(Object.values(m)).size === Object.keys(m).length, {
       message: 'a question can fill only one lead field',
     }),
-  /** True only if the form's own text asks people to agree to this. */
-  consentMarketing: z.boolean(),
+  /** True only if the form's own text asks people to agree to WhatsApp messages. */
   consentWhatsapp: z.boolean(),
 });
 export type UpdateMetaFormBody = z.infer<typeof UpdateMetaFormBodySchema>;
@@ -139,7 +138,6 @@ export const MetaFormSchema = z.object({
   mapping: z.partialRecord(MetaFormFieldSchema, z.string()),
   /** False while the mapping is the automatic guess nobody has confirmed. */
   reviewed: z.boolean(),
-  consentMarketing: z.boolean(),
   consentWhatsapp: z.boolean(),
   updatedAt: z.string(),
 });

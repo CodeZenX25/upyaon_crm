@@ -48,7 +48,10 @@ test('the Meta export imports without editing and keeps its attribution', async 
   await expect(details).toContainText('+8801731000137');
   await expect(details).toContainText('Meta Lead Ads (import)');
   await expect(details).toContainText('Sagufta Booking - Image');
-  await expect(details.locator('time')).toHaveAttribute('datetime', '2026-12-13T09:15:00.000Z');
+  await expect(details.locator('time').first()).toHaveAttribute(
+    'datetime',
+    '2026-12-13T09:15:00.000Z',
+  );
   const touch = page.getByRole('region', { name: 'First attribution' });
   for (const text of [
     'Sagufta Booking - Image',

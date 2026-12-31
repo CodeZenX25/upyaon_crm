@@ -80,7 +80,6 @@ const form: MetaForm = {
   ],
   mapping: { name: 'full_name' },
   reviewed: false,
-  consentMarketing: false,
   consentWhatsapp: false,
   updatedAt: '2026-12-20T00:00:00.000Z',
 };
@@ -226,13 +225,12 @@ describe('MetaFormsPage', () => {
     expect(updateMetaForm).not.toHaveBeenCalled();
     await userEvent.selectOptions(phone, 'phone_number');
     await userEvent.selectOptions(dialog.getByLabelText('Preferred location'), 'kothay?');
-    await userEvent.click(dialog.getByLabelText(/contacted for marketing/));
+    await userEvent.click(dialog.getByLabelText(/agree to WhatsApp/));
     await save();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(updateMetaForm).toHaveBeenCalledWith('f1', {
       mapping: { name: 'full_name', phone: 'phone_number', locationPreference: 'kothay?' },
-      consentMarketing: true,
-      consentWhatsapp: false,
+      consentWhatsapp: true,
     });
   });
 

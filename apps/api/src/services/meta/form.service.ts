@@ -33,7 +33,6 @@ const toForm = (f: Row): MetaForm => ({
   // Not reviewed: show what the importer currently guesses.
   mapping: f.reviewed ? f.mapping : guessFormMapping(f.questions.map((q) => q.key)),
   reviewed: f.reviewed,
-  consentMarketing: f.consentMarketing,
   consentWhatsapp: f.consentWhatsapp,
   updatedAt: (f.updatedAt ?? new Date(0)).toISOString(),
 });
@@ -75,7 +74,6 @@ export async function updateMetaForm(
         targetId: form.formId,
         metadata: {
           fields: Object.keys(body.mapping),
-          consentMarketing: body.consentMarketing,
           consentWhatsapp: body.consentWhatsapp,
         },
       },

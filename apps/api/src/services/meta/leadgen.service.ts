@@ -25,6 +25,9 @@ import type { GraphLead } from './graph';
 import { parseJsonExact } from './json';
 import { mapMetaLead } from './map-lead';
 
+/** The `ip` of audit entries written by this import: tells its leads from file imports. */
+export const META_LEADGEN_ORIGIN = 'meta-leadgen';
+
 const isDuplicateKey = (e: unknown): boolean => (e as { code?: unknown })?.code === 11000;
 
 function safeEqual(a: string, b: string): boolean {
@@ -268,7 +271,7 @@ export async function processLeadgenJob(leadgenId: string): Promise<void> {
   const { leadId } = await createLeadCore(
     { actorId: null, viewer: null },
     mapped.body,
-    { ip: 'meta-leadgen' },
+    { ip: META_LEADGEN_ORIGIN },
     {
       note: mapped.note,
       external: mapped.external,

@@ -3,6 +3,7 @@ import type {
   Activity,
   Attribution,
   Lead,
+  LeadExtraAnswer,
   SavedFilter,
   StageHistoryEntry,
   Touch,
@@ -17,6 +18,16 @@ type Row<T> = T & { _id: Types.ObjectId; createdAt?: Date; updatedAt?: Date };
 
 const iso = (d: Date | null | undefined): string | null => (d ? d.toISOString() : null);
 const id = (v: Types.ObjectId | null | undefined): string | null => (v ? String(v) : null);
+
+/** Plain copies: a Mongoose subdocument must not be spread. Older leads have no such field. */
+export const toAnswers = (answers: readonly LeadExtraAnswer[] | undefined): LeadExtraAnswer[] =>
+  (answers ?? []).map((a) => ({
+    key: a.key,
+    rawValue: a.rawValue,
+    label: a.label,
+    value: a.value,
+    field: a.field ?? null,
+  }));
 
 export function toLead(doc: Row<LeadDoc>): Lead {
   return {
@@ -51,6 +62,7 @@ export function toLead(doc: Row<LeadDoc>): Lead {
       whatsapp: doc.consent?.whatsapp ?? false,
       timestamp: iso(doc.consent?.timestamp),
       source: doc.consent?.source ?? null,
+      formId: doc.consent?.formId ?? null,
     },
     phoneVerified: doc.phoneVerified,
     lostReason: doc.lostReason ?? null,
@@ -63,6 +75,7 @@ export function toLead(doc: Row<LeadDoc>): Lead {
     createdBy: id(doc.createdBy),
     metaLeadId: doc.metaLeadId ?? null,
     customFields: { ...(doc.customFields ?? {}) },
+    extraAnswers: toAnswers(doc.extraAnswers),
     createdAt: (doc.createdAt ?? new Date(0)).toISOString(),
     updatedAt: (doc.updatedAt ?? new Date(0)).toISOString(),
   };

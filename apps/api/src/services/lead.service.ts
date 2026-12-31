@@ -274,15 +274,22 @@ export async function createLeadCore(
                     whatsapp: input.consent.whatsapp ?? false,
                     timestamp: at,
                     source: input.consent.source ?? null,
+                    formId: external?.formId ?? null,
                   }
-                : { marketing: false, whatsapp: false, timestamp: null, source: null },
+                : {
+                    marketing: false,
+                    whatsapp: false,
+                    timestamp: null,
+                    source: null,
+                    formId: null,
+                  },
               nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
               createdBy: who.actorId ? oid(who.actorId) : null,
               ...(external
                 ? {
                     metaLeadId: external.metaLeadId,
                     importKeys: [metaImportKey(external.metaLeadId)],
-                    customFields: external.customFields,
+                    extraAnswers: external.extraAnswers,
                     createdAt: external.occurredAt,
                   }
                 : {}),
@@ -527,6 +534,7 @@ export async function updateLead(
       lead.consent.marketing = input.consent.marketing ?? lead.consent.marketing;
       lead.consent.whatsapp = input.consent.whatsapp ?? lead.consent.whatsapp;
       lead.consent.timestamp = now;
+      if (input.consent.source) lead.consent.formId = null; // stated anew, somewhere else
       lead.consent.source = input.consent.source ?? lead.consent.source ?? 'manual_update';
       changed.push('consent');
     }

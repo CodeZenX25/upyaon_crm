@@ -52,6 +52,7 @@ function consentOf(ctx: ImportContext, now: Date) {
     whatsapp,
     timestamp: marketing || whatsapp ? now : null,
     source: ctx.body.consent?.source ?? null,
+    formId: null,
   };
 }
 

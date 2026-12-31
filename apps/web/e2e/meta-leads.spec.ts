@@ -47,9 +47,9 @@ test('connect a page, receive a lead, recover a dropped one, map the form', asyn
   await page.getByRole('button', { name: `Edit Form ${formId}` }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel(/^Phone/)).toHaveValue('phone_number');
-  await expect(dialog.getByTestId('kept-questions')).toContainText('which_area?');
+  // Recognised from its wording, so it is already chosen.
+  await expect(dialog.getByLabel('Preferred location')).toHaveValue('which_area?');
   await expectNoViolations(page);
-  await dialog.getByLabel('Preferred location').selectOption('which_area?');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('row', { name: new RegExp(formId) })).toContainText('Confirmed');

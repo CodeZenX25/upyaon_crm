@@ -562,6 +562,28 @@ export const LeadPhoneSchema = z.object({
   verified: z.boolean(),
 });
 
+/** Lead fields that a question of a Meta form can fill after reading the answer's meaning. */
+export const LEAD_ANSWER_FIELDS = [
+  'timeline',
+  'budgetMin',
+  'budgetMax',
+  'locationPreference',
+  'flatSize',
+] as const;
+export type LeadAnswerField = (typeof LEAD_ANSWER_FIELDS)[number];
+
+/** One answer of a Meta form, readable, next to exactly what Meta sent. */
+export const LeadExtraAnswerSchema = z.object({
+  /** Meta's own key and value, untouched. For debugging. */
+  key: z.string(),
+  rawValue: z.string(),
+  label: z.string(),
+  value: z.string(),
+  /** The lead field this answer was read into; null = it is only extra information. */
+  field: z.enum(LEAD_ANSWER_FIELDS).nullable(),
+});
+export type LeadExtraAnswer = z.infer<typeof LeadExtraAnswerSchema>;
+
 export const LeadSchema = z.object({
   id: ObjectIdSchema,
   name: z.string(),
@@ -585,10 +607,13 @@ export const LeadSchema = z.object({
   paymentMode: PaymentModeSchema.nullable(),
   tags: z.array(z.string()),
   consent: z.object({
+    /** Allows sending the lead's events to Meta. */
     marketing: z.boolean(),
     whatsapp: z.boolean(),
     timestamp: z.string().nullable(),
     source: z.string().nullable(),
+    /** The Meta form it was given on, when it came from one. */
+    formId: z.string().nullable(),
   }),
   phoneVerified: z.boolean(),
   lostReason: LostReasonSchema.nullable(),
@@ -602,6 +627,8 @@ export const LeadSchema = z.object({
   metaLeadId: z.string().nullable(),
   /** Extra columns of an imported file, by header. */
   customFields: z.record(z.string(), z.string()),
+  /** Answers of Meta lead forms. */
+  extraAnswers: z.array(LeadExtraAnswerSchema),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

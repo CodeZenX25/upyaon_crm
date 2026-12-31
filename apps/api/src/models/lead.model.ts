@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import type { Types } from 'mongoose';
 import {
+  LEAD_ANSWER_FIELDS,
   LEAD_PURPOSES,
   LEAD_SOURCES,
   LEAD_STAGES,
@@ -9,6 +10,7 @@ import {
   PAYMENT_MODES,
 } from '@re-crm/shared';
 import type {
+  LeadExtraAnswer,
   LeadPurpose,
   LeadSource,
   LeadStage,
@@ -77,6 +79,8 @@ export interface LeadDoc extends SoftDeleteFields {
     whatsapp: boolean;
     timestamp: Date | null;
     source: string | null;
+    /** The Meta form it was given on. */
+    formId: string | null;
   };
   phoneVerified: boolean;
   lostReason: LostReason | null;
@@ -96,6 +100,8 @@ export interface LeadDoc extends SoftDeleteFields {
   importKeys: string[];
   /** Columns of an imported file that are not lead fields, by header. */
   customFields: Record<string, string>;
+  /** Answers of Meta lead forms: cleaned text next to Meta's raw key and value. */
+  extraAnswers: LeadExtraAnswer[];
 }
 
 const objectId = mongoose.Schema.Types.ObjectId;
@@ -142,6 +148,7 @@ const leadSchema = createSoftDeleteSchema<LeadDoc>(
       whatsapp: { type: Boolean, default: false },
       timestamp: { type: Date, default: null },
       source: { type: String, default: null, maxlength: 100 },
+      formId: { type: String, default: null, maxlength: 100 },
     },
     phoneVerified: { type: Boolean, default: false },
     lostReason: { type: String, enum: [...LOST_REASONS, null], default: null },
@@ -157,6 +164,21 @@ const leadSchema = createSoftDeleteSchema<LeadDoc>(
     metaLeadId: { type: String, maxlength: 100 },
     importKeys: { type: [String], default: [] },
     customFields: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+    extraAnswers: {
+      type: [
+        new mongoose.Schema(
+          {
+            key: { type: String, required: true },
+            rawValue: { type: String, required: true },
+            label: { type: String, default: '' },
+            value: { type: String, default: '' },
+            field: { type: String, enum: [...LEAD_ANSWER_FIELDS, null], default: null },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
   },
   { collection: 'leads' },
 );

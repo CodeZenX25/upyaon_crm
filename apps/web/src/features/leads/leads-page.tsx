@@ -1,6 +1,6 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import type { Lead } from '@re-crm/shared';
@@ -10,6 +10,7 @@ import { useServerTable } from '../../components/data/use-server-table';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
+import { useCrmDates } from '../../lib/crm-dates';
 import { useErrorMessage } from '../../lib/use-error-message';
 
 interface Filters {
@@ -20,7 +21,7 @@ export function LeadsPage() {
   const t = useTranslations('leads');
   const tSource = useTranslations('capture.sources');
   const tCommon = useTranslations('common');
-  const format = useFormatter();
+  const dates = useCrmDates();
   const toMessage = useErrorMessage();
   const { api } = useAuth();
   const [search, setSearch] = useState('');
@@ -51,7 +52,7 @@ export function LeadsPage() {
       id: 'created',
       header: t('created'),
       sortKey: 'createdAt',
-      cell: (l) => format.dateTime(new Date(l.createdAt), { dateStyle: 'medium' }),
+      cell: (l) => dates.date(l.createdAt),
     },
   ];
 

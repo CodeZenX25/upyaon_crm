@@ -3,10 +3,11 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { Touch } from '@re-crm/shared';
+import { cleanMetaText, type LeadAnswerField, type Touch } from '@re-crm/shared';
 import { useAuth } from '../../auth/auth-provider';
 import { ErrorState, LoadingState } from '../../components/states';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { useCrmDates } from '../../lib/crm-dates';
 import { useAsync } from '../../lib/use-async';
 import { useErrorMessage } from '../../lib/use-error-message';
 
@@ -42,8 +43,8 @@ function Section({ title, items }: { title: string; items: Item[] }) {
           <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[14rem_1fr]">
             {items
               .filter(([, value]) => value !== null && value !== undefined && value !== '')
-              .map(([label, value]) => (
-                <div key={label} className="contents">
+              .map(([label, value], i) => (
+                <div key={`${i}-${label}`} className="contents">
                   <dt className="text-muted-foreground break-words">{label}</dt>
                   <dd className="break-words whitespace-pre-wrap">{value}</dd>
                 </div>
@@ -60,6 +61,7 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
   const tSource = useTranslations('capture.sources');
   const tCommon = useTranslations('common');
   const format = useFormatter();
+  const dates = useCrmDates();
   const toMessage = useErrorMessage();
   const { api } = useAuth();
   const detail = useAsync((signal) => api.getLead(leadId, signal), leadId);
@@ -69,11 +71,37 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
   if (!detail.data) return <LoadingState />;
   const { lead, attribution } = detail.data;
 
-  const when = (iso: string) => (
-    <time dateTime={iso}>
-      {format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' })}
-    </time>
-  );
+  const when = (iso: string) => <time dateTime={iso}>{dates.dateTime(iso)}</time>;
+  /** A lead field, with what the person wrote on the form when that says it differently. */
+  const withAnswer = (value: string | number | null, ...fields: LeadAnswerField[]): ReactNode => {
+    const said = lead.extraAnswers
+      .filter((a) => a.field && fields.includes(a.field) && a.value !== String(value))
+      .map((a) => a.value);
+    if (said.length === 0) return value;
+    return (
+      <>
+        {value !== null && <span>{value} </span>}
+        <span className="text-muted-foreground">
+          {t('formAnswer', { answer: said.join(', ') })}
+        </span>
+      </>
+    );
+  };
+  const money = (n: number) => format.number(n);
+  const budget =
+    lead.budgetMin !== null && lead.budgetMax !== null
+      ? `${money(lead.budgetMin)} – ${money(lead.budgetMax)}`
+      : lead.budgetMax !== null
+        ? t('budgetUpTo', { amount: money(lead.budgetMax) })
+        : lead.budgetMin !== null
+          ? t('budgetFrom', { amount: money(lead.budgetMin) })
+          : null;
+  // Leads from before the clean-up still hold Meta's raw keys here.
+  const tidy = (text: string) => (lead.metaLeadId ? cleanMetaText(text) : text);
+  const extra: Item[] = [
+    ...lead.extraAnswers.filter((a) => !a.field).map((a): Item => [a.label, a.value]),
+    ...Object.entries(lead.customFields).map(([k, v]): Item => [tidy(k), tidy(v)]),
+  ];
   const touchItems = (touch: Touch): Item[] => [
     [t('touch.at'), when(touch.at)],
     [t('source'), tSource(touch.source)],
@@ -83,6 +111,8 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
     lead.consent.marketing ? t('consentMarketing') : null,
     lead.consent.whatsapp ? 'WhatsApp' : null,
   ].filter(Boolean);
+  const consentSource =
+    lead.consent.source === 'meta_lead_form' ? t('consentFromMetaForm') : lead.consent.source;
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -103,11 +133,14 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
           [t('sourceDetail'), lead.sourceDetail],
           [t('created'), when(lead.createdAt)],
           [t('tags'), lead.tags.join(', ')],
-          [t('location'), lead.locationPreference],
-          [t('budget'), lead.budgetMax === null ? null : format.number(lead.budgetMax)],
-          [t('flatSize'), lead.flatSize],
+          [t('timeline'), withAnswer(lead.timeline && t(`timelines.${lead.timeline}`), 'timeline')],
+          [t('location'), withAnswer(lead.locationPreference, 'locationPreference')],
+          [t('budget'), withAnswer(budget, 'budgetMin', 'budgetMax')],
+          [t('flatSize'), withAnswer(lead.flatSize, 'flatSize')],
           [t('consent'), consent.length > 0 ? consent.join(', ') : t('noConsent')],
-          [t('consentSource'), lead.consent.source],
+          [t('consentSource'), consentSource],
+          [t('consentForm'), lead.consent.formId],
+          [t('consentAt'), lead.consent.timestamp && when(lead.consent.timestamp)],
           [t('metaLeadId'), lead.metaLeadId],
         ]}
       />
@@ -118,9 +151,7 @@ export function LeadDetailPage({ leadId }: { leadId: string }) {
       {attribution?.lastTouch && attribution.touchpoints.length > 1 && (
         <Section title={t('lastTouch')} items={touchItems(attribution.lastTouch)} />
       )}
-      {Object.keys(lead.customFields).length > 0 && (
-        <Section title={t('extra')} items={Object.entries(lead.customFields)} />
-      )}
+      {extra.length > 0 && <Section title={t('extra')} items={extra} />}
 
       <section aria-labelledby="lead-activity-heading" className="flex flex-col gap-2">
         <h2 id="lead-activity-heading" className="text-lg font-semibold">

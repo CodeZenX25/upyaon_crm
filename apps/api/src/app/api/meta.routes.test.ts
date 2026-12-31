@@ -172,11 +172,7 @@ describe('integration API', () => {
       [retryAll, 'POST'],
       [retryOne, 'POST'],
       [getForms, 'GET'],
-      [
-        putForm,
-        'PUT',
-        { mapping: { phone: 'p' }, consentMarketing: false, consentWhatsapp: false },
-      ],
+      [putForm, 'PUT', { mapping: { phone: 'p' }, consentWhatsapp: false }],
     ];
     for (const [h, method, body] of all) {
       expect((await send(h, method, { id, body })).status).toBe(401);
@@ -210,7 +206,7 @@ describe('integration API', () => {
       pageId: PAGE_ID,
       questions: [{ key: 'tel', label: null }],
     });
-    const rules = { mapping: { phone: 'tel' }, consentMarketing: true, consentWhatsapp: false };
+    const rules = { mapping: { phone: 'tel' }, consentWhatsapp: true };
     const saved = await send(putForm, 'PUT', { token, id: String(form._id), body: rules });
     expect(saved.json.data).toMatchObject({ ...rules, reviewed: true });
     const twice = { ...rules, mapping: { phone: 'tel', name: 'tel' } };

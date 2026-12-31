@@ -2,19 +2,21 @@
 import {
   CreateLeadBodySchema,
   META_FORM_FIELDS,
+  classifyMetaQuestion,
+  cleanMetaText,
   guessLeadMapping,
   parseImportDate,
   validateLeadTable,
 } from '@re-crm/shared';
-import type { CreateLeadBody, MetaFormMapping } from '@re-crm/shared';
+import type { CreateLeadBody, LeadImportMapping, MetaFormMapping } from '@re-crm/shared';
 import type { ExternalLead } from '../lead-merge';
+import { interpretAnswers, toExtraAnswer } from './answers';
 import type { GraphLead } from './graph';
 
 export interface FormRules {
   name: string | null;
   mapping: MetaFormMapping;
   reviewed: boolean;
-  consentMarketing: boolean;
   consentWhatsapp: boolean;
 }
 
@@ -25,9 +27,48 @@ export type MappedLead =
 
 export function guessFormMapping(keys: readonly string[]): MetaFormMapping {
   const guess = guessLeadMapping(keys);
-  return Object.fromEntries(
+  const out = Object.fromEntries(
     META_FORM_FIELDS.flatMap((f) => (guess[f] ? [[f, guess[f]]] : [])),
   ) as MetaFormMapping;
+  // Whole questions ("আপনি কবে নাগাদ ফ্ল্যাট কিনতে চান?") for what a plain column name did not give.
+  const used = new Set(Object.values(out));
+  for (const key of keys) {
+    const field = used.has(key.trim()) ? null : classifyMetaQuestion(key);
+    if (field && !out[field]) out[field] = key.trim();
+  }
+  return out;
+}
+
+/** The mapping people confirmed, or the guess while nobody has. */
+export function mappingFor(
+  form: Pick<FormRules, 'reviewed' | 'mapping'> | null,
+  keys: readonly string[],
+): MetaFormMapping {
+  const guess = guessFormMapping(keys);
+  return form?.reviewed ? { phone: guess.phone, ...form.mapping } : guess;
+}
+
+export const META_FORM_CONSENT_SOURCE = 'meta_lead_form';
+
+/**
+ * Sending a Meta lead form is the consent to marketing (`consent.marketing`), which is also what
+ * lets the lead's events go back to Meta. One exception: a box on the form that the person left
+ * unticked is a "no". WhatsApp still needs a form that asks for it. Only a "yes" is returned:
+ * silence must not cancel consent given earlier.
+ */
+export function metaFormConsent(
+  lead: Pick<GraphLead, 'custom_disclaimer_responses'>,
+  form: Pick<FormRules, 'consentWhatsapp'> | null,
+): CreateLeadBody['consent'] {
+  const agreedToAll = (lead.custom_disclaimer_responses ?? []).every((d) =>
+    ['1', 'true'].includes(String(d.is_checked ?? '')),
+  );
+  if (!agreedToAll) return undefined;
+  return {
+    marketing: true,
+    ...(form?.consentWhatsapp ? { whatsapp: true } : {}),
+    source: META_FORM_CONSENT_SOURCE,
+  };
 }
 
 const MAX_ANSWER = 5000;
@@ -49,13 +90,15 @@ export function mapMetaLead(lead: GraphLead, form: FormRules | null, now: Date):
   if (list.some((a) => a.value.trim().toLowerCase().startsWith('<test lead:')))
     return { kind: 'test' };
 
-  const guess = guessFormMapping(list.map((a) => a.key));
-  const wanted = form?.reviewed ? { phone: guess.phone, ...form.mapping } : guess;
-  const mapping: Record<string, string> = {};
-  for (const [field, key] of Object.entries(wanted))
+  const keys = list.map((a) => a.key);
+  const wanted = mappingFor(form, keys);
+  const mapping: MetaFormMapping = {};
+  for (const field of META_FORM_FIELDS) {
+    const key = wanted[field];
     if (key && answers.has(key.toLowerCase())) mapping[field] = key;
+  }
   // The form changed since the mapping was made: still find the phone number.
-  if (!mapping.phone && guess.phone) mapping.phone = guess.phone;
+  if (!mapping.phone) mapping.phone = guessFormMapping(keys).phone;
 
   // A lead must have a name. Forms may ask for it in two parts, or not at all.
   const take = (key: string | undefined): string | undefined => {
@@ -66,11 +109,19 @@ export function mapMetaLead(lead: GraphLead, form: FormRules | null, now: Date):
   const name =
     take(mapping.name) ??
     ([take('first_name'), take('last_name')].filter(Boolean).join(' ') || 'Meta lead');
-  mapping.name = NAME_COLUMN;
 
-  const columns = [{ key: NAME_COLUMN, value: name.slice(0, 120) }, ...answers.values()];
-  const result = validateLeadTable([columns.map((c) => c.key), columns.map((c) => c.value)], {
-    mapping,
+  const read = interpretAnswers([...answers.values()], mapping);
+  // The rest goes through the import rules under short column names, so Meta's keys stay intact.
+  const columnOf = new Map(read.rest.map((a, i) => [a.key.toLowerCase(), `q${i}`]));
+  const table: LeadImportMapping = { name: NAME_COLUMN };
+  for (const field of META_FORM_FIELDS) {
+    const column = columnOf.get(mapping[field]?.toLowerCase() ?? '');
+    if (field !== 'name' && column) table[field] = column;
+  }
+  const header = [NAME_COLUMN, ...read.rest.map((_, i) => `q${i}`)];
+  const cells = [name.slice(0, 120), ...read.rest.map((a) => a.value)];
+  const result = validateLeadTable([header, cells], {
+    mapping: table,
     maxRows: 1,
     headerRow: 1,
     now,
@@ -78,11 +129,13 @@ export function mapMetaLead(lead: GraphLead, form: FormRules | null, now: Date):
   const row = result.rows[0];
   if (!row) return { kind: 'no_phone' };
 
-  const agreedToAll = (lead.custom_disclaimer_responses ?? []).every((d) =>
-    ['1', 'true'].includes(String(d.is_checked ?? '')),
-  );
-  const marketing = agreedToAll && form?.consentMarketing === true;
-  const whatsapp = agreedToAll && form?.consentWhatsapp === true;
+  // A note holds 2000 characters; keep a longer answer whole as well.
+  const longNote = row.notes.length > 1 ? table.notes : undefined;
+  const extra = read.rest.flatMap((a, i) => {
+    const value = `q${i}` === longNote ? row.notes.join('') : row.customFields[`q${i}`];
+    return value ? [toExtraAnswer({ key: a.key, value })] : [];
+  });
+
   const at = parseImportDate(lead.created_time);
   const organic = String(lead.is_organic ?? '').toLowerCase();
 
@@ -92,22 +145,10 @@ export function mapMetaLead(lead: GraphLead, form: FormRules | null, now: Date):
     emails: row.emails,
     source: 'meta_lead_ad',
     sourceDetail: cut(lead.campaign_name, 200) ?? cut(form?.name, 200) ?? null,
-    budgetMin: row.budgetMin,
-    budgetMax: row.budgetMax,
-    locationPreference: row.locationPreference,
-    flatSize: row.flatSize,
+    ...read.fields,
     purpose: row.purpose,
-    timeline: row.timeline,
     paymentMode: row.paymentMode,
-    // Only a "yes" is a statement. Silence must not cancel consent given earlier.
-    consent:
-      marketing || whatsapp
-        ? {
-            ...(marketing ? { marketing } : {}),
-            ...(whatsapp ? { whatsapp } : {}),
-            source: 'meta_lead_form',
-          }
-        : undefined,
+    consent: metaFormConsent(lead, form),
     attribution: {
       campaignId: cut(lead.campaign_id, 100),
       campaignName: cut(lead.campaign_name, 200),
@@ -124,15 +165,12 @@ export function mapMetaLead(lead: GraphLead, form: FormRules | null, now: Date):
   return {
     kind: 'lead',
     body,
-    note: row.notes[0] ?? null,
+    note: row.notes[0] ? cleanMetaText(row.notes[0]) : null,
     external: {
       metaLeadId: lead.id,
       occurredAt: at && Date.parse(at) <= now.getTime() ? new Date(at) : now,
-      customFields: {
-        ...row.customFields,
-        // A note holds 2000 characters; keep a longer answer whole as well.
-        ...(row.notes.length > 1 ? { [mapping.notes as string]: row.notes.join('') } : {}),
-      },
+      formId: cut(lead.form_id, 100) ?? null,
+      extraAnswers: [...read.answers, ...extra],
     },
   };
 }

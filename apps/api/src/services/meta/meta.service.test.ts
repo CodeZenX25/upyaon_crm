@@ -186,8 +186,22 @@ describe('processing a lead', () => {
       source: 'meta_lead_ad',
       sourceDetail: 'Booking campaign',
       emails: ['person@example.com'],
-      customFields: { 'which_floor_do_you_prefer?': 'Top <b>floor</b>' },
-      consent: { marketing: false, whatsapp: false },
+      extraAnswers: [
+        {
+          key: 'which_floor_do_you_prefer?',
+          rawValue: 'Top <b>floor</b>',
+          label: 'which floor do you prefer?',
+          value: 'Top <b>floor</b>',
+          field: null,
+        },
+      ],
+      consent: {
+        marketing: true,
+        whatsapp: false,
+        source: 'meta_lead_form',
+        formId: FORM_ID,
+        timestamp: new Date('2026-12-20T10:00:00Z'),
+      },
       createdAt: new Date('2026-12-20T10:00:00Z'),
     });
     expect((await touchOf(saved?._id))?.firstTouch).toMatchObject({
@@ -204,14 +218,89 @@ describe('processing a lead', () => {
       status: 'processed',
       leadId: saved?._id,
     });
-    // No consent, so nothing is queued for Meta.
-    expect(await OutboxEventModel.countDocuments({ destination: 'meta_capi' })).toBe(0);
+    // The gate towards Meta reads the consent that was just recorded.
+    expect(await OutboxEventModel.countDocuments({ destination: 'meta_capi' })).toBe(1);
     // Token in the header with a proof; never in the URL.
     for (const c of graph.calls.filter((x) => x.path !== 'debug_token')) {
       expect(c.url).not.toContain(PAGE_TOKEN);
       expect(c.url).toContain('appsecret_proof=');
       expect(c.auth).toBe(`Bearer ${PAGE_TOKEN}`);
     }
+  });
+
+  it('reads Bangla answers into lead fields and keeps the words and the raw keys', async () => {
+    await connect();
+    const lead = fakeLead(
+      {},
+      {
+        'আপনি_কবে_নাগাদ_ফ্ল্যাট_কিনতে_চান?': '৩_মাসের_মধ্যে',
+        'আপনার_বাজেট_কত?': '৫০-৬০_লাখ',
+        'কোন_এলাকায়_ফ্ল্যাট_চান?': 'বসুন্ধরা_আবাসিক',
+        'ফ্ল্যাটের_সাইজ?': '১২০০-১৫০০_স্কয়ার_ফিট',
+      },
+    );
+    graph.add(lead);
+    await arrive(lead.id);
+    await processLeadgenJob(lead.id);
+    const saved = await LeadModel.findOne({ metaLeadId: lead.id }).lean();
+    expect(saved).toMatchObject({
+      timeline: 'within_3_months',
+      budgetMin: 5_000_000,
+      budgetMax: 6_000_000,
+      locationPreference: 'বসুন্ধরা আবাসিক',
+      flatSize: null, // a range is not one size
+    });
+    expect(saved?.extraAnswers[0]).toEqual({
+      key: 'আপনি_কবে_নাগাদ_ফ্ল্যাট_কিনতে_চান?',
+      rawValue: '৩_মাসের_মধ্যে',
+      label: 'আপনি কবে নাগাদ ফ্ল্যাট কিনতে চান?',
+      value: '৩ মাসের মধ্যে',
+      field: 'timeline',
+    });
+    expect(saved?.extraAnswers.map((a) => a.field)).toEqual([
+      'timeline',
+      'budgetMax',
+      'locationPreference',
+      null,
+    ]);
+  });
+
+  it('records the same consent when the daily check or a manual retry brings the lead', async () => {
+    const c = await connect();
+    await MetaConnectionModel.updateOne({ _id: c.id }, { $set: { nextReconcileAt: NOW } });
+    const checked = fakeLead();
+    graph.add(checked);
+    await runDueReconciliations(NOW);
+    await processLeadgenJob(checked.id);
+    const retried = fakeLead();
+    graph.add(retried);
+    await arrive(retried.id);
+    await deadLetter(retried.id, 'MetaGraphError: GRAPH_UNAVAILABLE');
+    await retryFailedJobs(admin.actor, null, meta);
+    await processLeadgenJob(retried.id);
+    for (const { id } of [checked, retried])
+      expect((await LeadModel.findOne({ metaLeadId: id }).lean())?.consent).toEqual({
+        marketing: true,
+        whatsapp: false,
+        source: 'meta_lead_form',
+        formId: FORM_ID,
+        timestamp: new Date('2026-12-20T10:00:00Z'),
+      });
+  });
+
+  it('an older form does not undo a later "no"', async () => {
+    await connect();
+    const existing = await insertLead({ phone: '01711998866' });
+    const no = { marketing: false, whatsapp: false, source: 'manual_update', formId: null };
+    await LeadModel.updateOne(
+      { _id: existing._id },
+      { $set: { consent: { ...no, timestamp: new Date('2026-12-25') } } },
+    );
+    const lead = fakeLead({}, { phone_number: '01711998866' });
+    graph.add(lead);
+    await arrive(lead.id);
+    await processLeadgenJob(lead.id);
+    expect((await LeadModel.findById(existing._id).lean())?.consent).toMatchObject(no);
   });
 
   it('runs twice or in parallel without a second lead or touch', async () => {
@@ -268,8 +357,8 @@ describe('processing a lead', () => {
       name: 'Known Person',
       source: 'manual',
       metaLeadId: lead.id,
-      customFields: { colour: 'blue' },
-      consent: { marketing: true },
+      extraAnswers: [{ key: 'colour', value: 'blue' }],
+      consent: { marketing: true, source: 'meta_lead_form', formId: FORM_ID },
       duplicateCount: 1,
     });
     expect(await LeadModel.countDocuments({})).toBe(1);
@@ -390,7 +479,6 @@ describe('form mapping', () => {
       id,
       {
         mapping: { name: 'full_name', phone: 'phone_number' },
-        consentMarketing: false,
         consentWhatsapp: false,
         ...over,
       },
@@ -420,7 +508,7 @@ describe('form mapping', () => {
         locationPreference: 'kothay_chan?',
         budgetMax: 'budget_koto?',
       },
-      consentMarketing: true,
+      consentWhatsapp: true,
     });
     expect(saved.reviewed).toBe(true);
 
@@ -432,9 +520,12 @@ describe('form mapping', () => {
     expect(await LeadModel.findOne({ metaLeadId: second.id }).lean()).toMatchObject({
       locationPreference: 'Dhanmondi',
       budgetMax: 6_000_000,
-      customFields: { 'new_question?': 'yes' },
-      consent: { marketing: true, whatsapp: false, source: 'meta_lead_form' },
+      consent: { marketing: true, whatsapp: true, source: 'meta_lead_form' },
     });
+    const extra = (await LeadModel.findOne({ metaLeadId: second.id }).lean())?.extraAnswers;
+    expect(extra?.filter((a) => !a.field)).toMatchObject([
+      { label: 'new question?', value: 'yes' },
+    ]);
     const keys = (await MetaFormModel.findOne({}).lean())?.questions.map((q) => q.key);
     expect(keys?.filter((k) => k === 'new_question?')).toHaveLength(1);
   });
@@ -444,14 +535,19 @@ describe('form mapping', () => {
     await runDueReconciliations(new Date());
     const form = await MetaFormModel.findOneAndUpdate(
       { formId: FORM_ID },
-      { $set: { consentMarketing: true, consentWhatsapp: true } },
+      { $set: { consentWhatsapp: true } },
     );
     expect(form).toBeTruthy();
     const lead = fakeLead({ custom_disclaimer_responses: [{ checkbox_key: 'a', is_checked: '' }] });
     graph.add(lead);
     await arrive(lead.id);
     await processLeadgenJob(lead.id);
-    expect((await LeadModel.findOne({}).lean())?.consent.marketing).toBe(false);
+    expect((await LeadModel.findOne({}).lean())?.consent).toMatchObject({
+      marketing: false,
+      whatsapp: false,
+      timestamp: null,
+    });
+    expect(await OutboxEventModel.countDocuments({ destination: 'meta_capi' })).toBe(0);
   });
 
   it('checks permission, the form and the questions', async () => {

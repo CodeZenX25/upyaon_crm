@@ -40,10 +40,7 @@ export function MetaFormDialog({
   const toMessage = useErrorMessage();
   const { api } = useAuth();
   const [mapping, setMapping] = useState<MetaFormMapping>(form.mapping);
-  const [consent, setConsent] = useState({
-    consentMarketing: form.consentMarketing,
-    consentWhatsapp: form.consentWhatsapp,
-  });
+  const [consentWhatsapp, setConsentWhatsapp] = useState(form.consentWhatsapp);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -64,7 +61,7 @@ export function MetaFormDialog({
     setPending(true);
     setError(null);
     try {
-      await api.updateMetaForm(form.id, { mapping, ...consent });
+      await api.updateMetaForm(form.id, { mapping, consentWhatsapp });
       toast.success(t('toast.formSaved'));
       onSaved();
       onClose();
@@ -127,17 +124,15 @@ export function MetaFormDialog({
           <fieldset className="flex flex-col gap-2 rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">{t('forms.consent')}</legend>
             <p className="text-sm text-muted-foreground">{t('forms.consentHelp')}</p>
-            {(['consentMarketing', 'consentWhatsapp'] as const).map((k) => (
-              <label key={k} className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-0.5 size-4"
-                  checked={consent[k]}
-                  onChange={(e) => setConsent((c) => ({ ...c, [k]: e.target.checked }))}
-                />
-                {t(`forms.${k}`)}
-              </label>
-            ))}
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4"
+                checked={consentWhatsapp}
+                onChange={(e) => setConsentWhatsapp(e.target.checked)}
+              />
+              {t('forms.consentWhatsapp')}
+            </label>
           </fieldset>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={pending} onClick={onClose}>

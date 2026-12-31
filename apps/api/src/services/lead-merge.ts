@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import type { ClientSession } from 'mongoose';
 import { ERROR_CODES } from '@re-crm/shared';
-import type { CreateLeadBody, Lead, LeadSource } from '@re-crm/shared';
+import type { CreateLeadBody, Lead, LeadExtraAnswer, LeadSource } from '@re-crm/shared';
 import { requirePermission } from '../lib/auth/rbac';
 import type { Actor } from '../lib/auth/rbac';
 import { withTransaction } from '../lib/db';
@@ -14,7 +14,7 @@ import type { LeadDoc, LeadPhone } from '../models/lead.model';
 import { recordAudit } from './audit.service';
 import type { RequestMeta } from './audit.service';
 import { canAccessLead } from './lead-access';
-import { toLead } from './lead-mapper';
+import { toAnswers, toLead } from './lead-mapper';
 
 const MAX_PHONES = 10;
 const MAX_EMAILS = 5;
@@ -172,6 +172,17 @@ export function addCustom(current: Record<string, string>, extra: Record<string,
   return out;
 }
 
+/** Every answer is kept; the same answer to the same question is kept once. */
+export function addAnswers(
+  current: readonly LeadExtraAnswer[] | undefined,
+  extra: readonly LeadExtraAnswer[] | undefined,
+): LeadExtraAnswer[] {
+  const out = toAnswers(current);
+  for (const a of toAnswers(extra))
+    if (!out.some((x) => x.key === a.key && x.rawValue === a.rawValue)) out.push(a);
+  return out;
+}
+
 /**
  * A create whose phone already belongs to a lead. Inside one transaction the existing lead gets:
  * the new facts it was missing, a new touchpoint (history is kept), a system note, and a
@@ -191,8 +202,10 @@ export interface ExternalLead {
   metaLeadId: string;
   /** When the person sent the form, which can be long before it is processed. */
   occurredAt: Date;
-  /** Answers that are not lead fields. */
-  customFields: Record<string, string>;
+  /** The form it was sent with. */
+  formId: string | null;
+  /** The answers that are not name, phone, e-mail and the like. */
+  extraAnswers: LeadExtraAnswer[];
 }
 export const metaImportKey = (metaLeadId: string): string => `meta:${metaLeadId}`;
 
@@ -253,10 +266,11 @@ export async function mergeDuplicateSubmission(
       set['consent.whatsapp'] = input.consent.whatsapp ?? target.consent.whatsapp;
       set['consent.timestamp'] = at;
       set['consent.source'] = input.consent.source ?? target.consent.source;
+      if (ext || input.consent.source) set['consent.formId'] = ext?.formId ?? null;
     }
     set.lastActivityAt = now;
     if (ext) {
-      set.customFields = addCustom(target.customFields ?? {}, ext.customFields);
+      set.extraAnswers = addAnswers(target.extraAnswers, ext.extraAnswers);
       if (!target.metaLeadId) {
         const taken = await LeadModel.exists({ metaLeadId: ext.metaLeadId })
           .setOptions({ withDeleted: true })
@@ -393,6 +407,7 @@ export async function mergeLeads(
     );
     if (importKeys.length !== target.importKeys.length) set.importKeys = importKeys;
     set.customFields = { ...source.customFields, ...target.customFields };
+    set.extraAnswers = addAnswers(target.extraAnswers, source.extraAnswers);
     if (!target.ownerId && source.ownerId) {
       set.ownerId = source.ownerId;
       set.teamId = source.teamId;
